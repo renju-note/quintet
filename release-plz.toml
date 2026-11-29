@@ -1,8 +1,9 @@
-# release-plz (https://release-plz.dev): a push to main opens or updates a
-# release PR that bumps the version in Cargo.toml and updates CHANGELOG.md
-# from the Conventional Commits since the last tag. Merging that PR tags
-# `vX.Y.Z` and creates the GitHub release; .github/workflows/release-plz.yml
-# then starts wasm-pack-release.yml, which publishes to npm.
+# release-plz (https://release-plz.dev): running
+# .github/workflows/release-plz.yml by hand on main opens or updates a release
+# PR that bumps the version in Cargo.toml and updates CHANGELOG.md from the
+# Conventional Commits since the last tag. Merging that PR tags `vX.Y.Z` and
+# creates the GitHub release; release-plz.yml then starts
+# wasm-pack-release.yml, which publishes to npm.
 [workspace]
 # Not on crates.io: read the current version from the `vX.Y.Z` tags.
 git_only = true
