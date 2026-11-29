@@ -264,7 +264,8 @@ cargo run --release --example verify_line -- benches/cases/*.txt
   Zobrist hash and the limit.
 - Cost: every case outside `heavy` passes, most within a second.
   The slowest are `vct_game_white_l14_1` (2.4M nodes, 400k solves, 18 s)
-  and `vct_game_white_l11_1` (104k nodes, 11 s).
+  and `vct_game_white_l11_1` (104k nodes, 11 s). The `heavy` cases with
+  a line pass too, within 50 s each.
 - Its tests (`cargo test --release --example verify_line`, also run by
   `cargo test`) check that expected lines pass and that corrupted ones
   fail.
