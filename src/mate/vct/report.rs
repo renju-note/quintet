@@ -55,6 +55,26 @@ pub struct RootMove {
     pub nodes: u64,
 }
 
+impl RootMove {
+    #[inline]
+    pub fn point(&self) -> Point {
+        self.point
+    }
+
+    /// Where the attacker's VCT stood after the move.
+    #[inline]
+    pub fn status(&self) -> MoveStatus {
+        self.status
+    }
+
+    /// The nodes the search spent under this move, its nested VCF searches
+    /// included. 0 for a move it took from the tables or never searched.
+    #[inline]
+    pub fn nodes(&self) -> u64 {
+        self.nodes
+    }
+}
+
 /// Where the attacker's VCT stood after one of the root's moves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MoveStatus {
@@ -72,6 +92,43 @@ pub enum MoveStatus {
 }
 
 impl RootReport {
+    /// Whether the attacker was to move at the root.
+    #[inline]
+    pub fn attacking(&self) -> bool {
+        self.attacking
+    }
+
+    /// Where the attacker's VCT stood at the root when the search ended:
+    /// [`MoveStatus::Proven`], [`MoveStatus::Disproven`] or
+    /// [`MoveStatus::Open`].
+    pub fn status(&self) -> MoveStatus {
+        if self.root.pn == 0 {
+            MoveStatus::Proven
+        } else if self.root.dn == 0 {
+            MoveStatus::Disproven
+        } else {
+            MoveStatus::Open {
+                pn: self.root.pn,
+                dn: self.root.dn,
+            }
+        }
+    }
+
+    /// The nodes the search used, as its budget counts them.
+    #[inline]
+    pub fn nodes(&self) -> u64 {
+        self.nodes
+    }
+
+    /// The root's moves, in the order the search generated them. Empty when
+    /// the root was decided without them: the attacker has a VCF, the
+    /// defender has made a five or has a VCF, there is nothing to try, or the
+    /// limit is spent.
+    #[inline]
+    pub fn moves(&self) -> &[RootMove] {
+        &self.moves
+    }
+
     /// What the report says about `p`; `None` if it was not one of the
     /// root's moves (see [`RootReport`]).
     pub fn get(&self, p: Point) -> Option<&RootMove> {

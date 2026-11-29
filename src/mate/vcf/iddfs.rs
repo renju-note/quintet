@@ -1,6 +1,6 @@
 use super::dfs::DFSSolver;
 use super::state::VCFState;
-use crate::feature::area::Area;
+use crate::board::Area;
 use crate::mate::budget::NodeBudget;
 use crate::mate::mate::*;
 use crate::mate::solver::Solver;

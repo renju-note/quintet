@@ -1,6 +1,6 @@
 use super::state::VCFState;
+use crate::board::Area;
 use crate::board::*;
-use crate::feature::area::Area;
 use crate::mate::budget::NodeBudget;
 use crate::mate::game::*;
 use crate::mate::mate::*;
@@ -281,7 +281,8 @@ impl Default for DFSSolver {
 mod tests {
     use super::*;
     use crate::board::Player::{Black, White};
-    use crate::feature::shape::{Shape, ShapeMap};
+    use crate::board::Shape;
+    use crate::feature::shape::ShapeMap;
 
     /// The boards of `test_vct_black`, `test_vct_white` and
     /// `test_vct_dual_forbiddens` in `solve.rs`.

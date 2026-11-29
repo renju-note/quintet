@@ -715,7 +715,7 @@ tree_defences(state):                          # 受け方の手番
 
 ### `ShapeMap`（`src/feature/shape.rs`）
 
-`ShapeMap` は、プレイヤーごと・空点ごとに、そこに石を置くと通る 4 本の線それぞれに何ができるか（`Shape`）を持つ。
+`ShapeMap` は、プレイヤーごと・空点ごとに、そこに石を置くと通る 4 本の線それぞれに何ができるか（`Shape`。`src/board/shape.rs` にあり、`Board::shape_at` が返すものと同じ）を持つ。
 
 | `Shape` | `rank` | その点は | 求め方（[02 §5.1](02-board-implementation.ja.md#section-5-1)） |
 | --- | --- | --- | --- |

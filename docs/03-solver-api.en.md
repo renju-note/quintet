@@ -433,16 +433,18 @@ What reuse gives:
   `VCTSolver::root_report()` returns, decided or not, the root's proof and
   disproof numbers and, for each of the root's moves, its status
   (`Unexpanded`, `Open { pn, dn }`, `Proven`, `Disproven`, `Forbidden`)
-  and the nodes spent under it (`RootReport`). It costs nothing to read.
+  and the nodes spent under it (`RootReport`: `status()`, `nodes()`,
+  `moves()` and `get(p)`; each `RootMove` has `point()`, `status()` and
+  `nodes()`). It costs nothing to read.
   With df-pn the disproof numbers and the nodes tell the moves apart more
   than the proof numbers, which the search keeps close. For the defender's
   side, build the root with `VCTState::defending(&board, attacker, limit,
   threat_limit)` (the defender to move; `limit` counts the attacker's moves
   after the defence) and call `VCTSolver::search`: the moves are then the
   defences ([06 §5](06-solver-vct.en.md#section-5), *The root report*).
-- **Is this move a threat?** Let the side to move pass
-  (`Game::play(None)`) and ask for the opponent's VCF: `VCFState::new(game,
-  limit)` on the passed game, then `DFSSolver::new().prove(..)`.
+- **Is this move a threat?** Ask whether its player would have a VCF if
+  the opponent passed: `VCFState::from_board(&board, player, limit)` puts
+  `player` to move whoever moved last, then `DFSSolver::new().prove(..)`.
   `test_threat_after_pass` does it move by move.
 
 <a id="section-5"></a>
@@ -504,6 +506,6 @@ caller driving a solver's lower-level search by hand (`search_path`,
 | Know every winning first move | `VCTSolver::solve_attacks` |
 | Read each root move's pn, dn and nodes, decided or not | `VCTSolver::root_report` after any search |
 | Ask the same of each defence | `VCTState::defending`, `VCTSolver::search`, then `root_report` |
-| Know whether the last move was a threat | Pass with `Game::play(None)`, then ask for the opponent's VCF |
+| Know whether the last move was a threat | `VCFState::from_board` with its player to move, then `DFSSolver::prove` |
 | Read the winning line from JS | `wasm::solve` returns the path as `u8` point codes ([02 §1](02-board-implementation.en.md#section-1)); `decode_x` / `decode_y` |
 | Add a solve mode | `SolveMode`, its `TryFrom<u8>` and `FromStr`, and the `match` in `ask` (`solve.rs`) |

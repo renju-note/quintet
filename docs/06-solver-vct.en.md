@@ -896,7 +896,8 @@ and `VCTState::priority` weighs them.
 ### `ShapeMap` (`src/feature/shape.rs`)
 
 The `ShapeMap` says, per player and per empty point, what a stone there
-would make on each of the four lines through it, a `Shape`:
+would make on each of the four lines through it, a `Shape`
+(`src/board/shape.rs`, the same as `Board::shape_at` answers):
 
 | `Shape` | `rank` | The point is | From ([02 §5.1](02-board-implementation.en.md#section-5-1)) |
 | --- | --- | --- | --- |

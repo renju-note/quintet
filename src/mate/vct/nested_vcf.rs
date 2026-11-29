@@ -1,5 +1,5 @@
 use super::state::VCTState;
-use crate::feature::area::Area;
+use crate::board::Area;
 use crate::mate::budget::NodeBudget;
 use crate::mate::mate::Mate;
 use crate::mate::solver::Solver;

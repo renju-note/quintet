@@ -3,9 +3,9 @@ use super::proof::PnDn;
 use super::solver::VCTSolver;
 use super::state::VCTState;
 use super::threshold::ThresholdPolicy;
+use crate::board::Area;
 use crate::board::RowKind::Sword;
 use crate::board::*;
-use crate::feature::area::Area;
 use crate::mate::budget::NodeBudget;
 use crate::mate::game::*;
 use crate::mate::mate::Mate;
@@ -537,7 +537,7 @@ struct Check<'a> {
 /// more of `r`'s stones and none of the opponent's: a [`Shape::Sword`] or
 /// more along some line.
 ///
-/// [`Shape::Sword`]: crate::feature::shape::Shape::Sword
+/// [`Shape::Sword`]: crate::board::Shape::Sword
 fn swords(board: &Board, r: Player) -> Area {
     let mut result = Area::new();
     for (d, i, line) in board.lines() {

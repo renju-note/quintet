@@ -40,6 +40,13 @@ impl Line {
         self.whites &= !stones;
     }
 
+    /// How many cells the line has: 15 for a row or a column, 5 to 15 for
+    /// a diagonal.
+    #[inline]
+    pub fn size(&self) -> u8 {
+        self.size
+    }
+
     pub fn stone(&self, i: u8) -> Option<Player> {
         let pat = 0b1 << i;
         if self.blacks & pat != 0b0 {

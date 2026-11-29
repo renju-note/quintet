@@ -1,7 +1,7 @@
 use super::solver::VCTSolver;
 use super::threshold::ThresholdPolicy;
 use crate::board::Point;
-use crate::feature::shape::Shape;
+use crate::board::Shape;
 use crate::mate::budget::NodeBudget;
 use crate::mate::state::State;
 use crate::mate::vct::proof::*;
