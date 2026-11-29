@@ -25,9 +25,11 @@ docs では「連」は常に [01 §3](01-renju-rules.ja.md#section-3) の row�
 | --- | --- |
 | `player.rs` | `Player`（`Black` / `White`）とその文字表現（`o` / `x`）。 |
 | `point.rs` | `Point` (x, y)、`Points`、`Direction`、`Index`（線上の位置）。 |
+| `area.rs` | `Area`。点の集合で、1 点を 1 ビットで持つ。 |
 | `segment.rs` | `Segment`。線上の連続する 5 マス（五を作れる場所 1 つ）と、その両隣 1 マスずつ。 |
 | `line.rs` | `Line`。1 本の線を 2 つのビットマスクで持つ。その上のセグメントと、そこから求める連。 |
 | `row.rs` | `RowKind`（Two, Three, Sword, Four, Five, ...）と `Row`（1 人のプレイヤーの連を盤上に位置づけたもの）。 |
+| `shape.rs` | `Shape`。空点に石を置いたとき、そこを通る 1 本の線上に何ができるか（`Board::shape_at`）。 |
 | `grid.rs` | `Grid`。15×15 の盤を 4 方向の `Line` 配列で持ち、連を検索する。 |
 | `forbidden.rs` | 黒の禁手判定。 |
 | `zobrist.rs` | 置換表用の Zobrist ハッシュ。 |
@@ -89,7 +91,7 @@ pub struct Line { blacks: u16, whites: u16, pub size: u8 }
 ```
 
 - `blacks` / `whites`: 位置 `j` にその色の石があればビット `j` が立つ。
-- `size`: 線の長さ。縦横は 15、斜めは 5〜15（短い斜めは省略。[§4](#section-4)）。
+- `size`（`size()`）: 線の長さ。縦横は 15、斜めは 5〜15（短い斜めは省略。[§4](#section-4)）。
 
 主な操作は次のとおり。
 
@@ -502,3 +504,4 @@ fn real_double_three(next, p) -> bool {
 | 禁手: 長連 / 四四 / 三三 | `forbidden.rs`: `overline` / `double_four` / `double_three`。 |
 | 9.2「同時に五を作る場合を除く」 | `forbidden_strict`。 |
 | 9.3 本物の三と偽の三、再帰 | `real_double_three` が、各三の眼に `forbidden_strict` を呼ぶ。 |
+| `p` に石を置くと 1 本の線上に何ができるか（二、三、四、五…） | `Board::shape_at(p, d, r)` が返す `Shape`（その線のマスに対する `Shape::at`）。 |

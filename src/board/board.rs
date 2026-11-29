@@ -4,6 +4,7 @@ use super::line::*;
 use super::player::*;
 use super::point::*;
 use super::row::*;
+use super::shape::Shape;
 use super::zobrist;
 use std::fmt;
 use std::str::FromStr;
@@ -116,6 +117,27 @@ impl Board {
         self.grid.four_eyes_on(p, r)
     }
 
+    /// What `r` would make on the line through `p` in direction `d` by
+    /// playing at `p`, which must be empty: the strongest [`Shape`] that
+    /// applies. A diagonal shorter than five holds no five, so every point
+    /// on it is [`Shape::Dead`] that way.
+    ///
+    /// ```
+    /// use quintet::board::{Board, Direction, Player, Shape};
+    ///
+    /// let board: Board = "H8,A1,I8,A2,J8".parse().unwrap();
+    /// let k8 = "K8".parse().unwrap();
+    /// assert_eq!(board.shape_at(k8, Direction::Horizontal, Player::Black), Shape::Straight);
+    /// assert_eq!(board.shape_at(k8, Direction::Vertical, Player::Black), Shape::Nothing);
+    /// ```
+    pub fn shape_at(&self, p: Point, d: Direction, r: Player) -> Shape {
+        let index = p.to_index(d);
+        match self.line(d, index.i) {
+            Some(line) => Shape::at(line, index.j, r),
+            None => Shape::Dead,
+        }
+    }
+
     pub fn to_pretty_string(&self) -> String {
         self.grid.to_pretty_string()
     }
@@ -177,6 +199,37 @@ mod tests {
         let whites = Points(board.stones(White).collect());
         let from_scratch = Board::from_stones(&blacks, &whites);
         assert_eq!(board.zobrist_hash(), from_scratch.zobrist_hash());
+    }
+
+    /// `shape_at` is `Shape::at` on the line through the point, and a
+    /// diagonal too short to hold a five is dead everywhere.
+    #[test]
+    fn test_shape_at() {
+        use crate::board::Shape;
+        let board: Board = "F6,A1,G7,A2,H8,O15".parse().unwrap();
+        for p in board.empty_points() {
+            for d in Direction::ALL {
+                for r in [Black, White] {
+                    let index = p.to_index(d);
+                    let expected = board
+                        .line(d, index.i)
+                        .map_or(Shape::Dead, |line| Shape::at(line, index.j, r));
+                    assert_eq!(board.shape_at(p, d, r), expected, "{p} {d:?} {r:?}");
+                }
+            }
+        }
+        // F6-G7-H8 is Black's three on the long diagonal: I9 makes it open.
+        let i9 = "I9".parse().unwrap();
+        assert_eq!(
+            board.shape_at(i9, Direction::Ascending, Black),
+            Shape::Straight
+        );
+        // B1 and A2 make a diagonal of two cells.
+        let b1 = "B1".parse().unwrap();
+        assert_eq!(
+            board.shape_at(b1, Direction::Descending, Black),
+            Shape::Dead
+        );
     }
 
     #[test]

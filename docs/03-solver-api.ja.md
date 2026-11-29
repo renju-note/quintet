@@ -340,8 +340,8 @@ pub trait Solver {
   - `tree.zone()` の外の石なら、それも要らない。証明はそのまま成り立つ。
   - zone の外の手と、`proves` が通る手は追い詰めを止めない。探索し直すのは残りの手だけである（[06 §6](06-solver-vct.ja.md#section-6)）。
 - **勝てる初手はどれか。** `solve` は勝てる攻め手を 1 つ見つけたところで止まる。`VCTSolver::solve_attacks(&mut state, nodes_each)` は、root の攻め手をそれぞれ `nodes_each` ノードまで、答えが出るまで読み、探索の順で返す。`Some(true)` は証明、`Some(false)` は反証（禁手も含む）、`None` は予算切れ。読みはソルバーの表を共有する。root に攻め手が要らない局面（四追いがあり、攻め手を作る前に root が証明される、受け方が五を作っている、limit が 0）では空になる。
-- **打ち切った探索は何を知っているか。** どの探索の後でも、`VCTSolver::root_report()` は、決着したかどうかにかかわらず、root の証明数・反証数と、root の各手の状態（`Unexpanded`、`Open { pn, dn }`、`Proven`、`Disproven`、`Forbidden`）とその下で使ったノード数を返す（`RootReport`）。読むのに費用はかからない。df-pn では、探索が兄弟の証明数をそろえるので、手を見分けるのは証明数より反証数とノード数である。受け方の側は、`VCTState::defending(&board, attacker, limit, threat_limit)`（受け方の手番。`limit` は受けの後の攻め手数）で root を作り、`VCTSolver::search` を呼ぶ。手は受けの候補になる（[06 §5](06-solver-vct.ja.md#section-5)「root の報告」）。
-- **この手は追い手か。** 手番側をパスさせて（`Game::play(None)`）、相手の四追いを問う。パスした `game` から `VCFState::new(game, limit)` を作り、`DFSSolver::new().prove(..)` を呼ぶ。`test_threat_after_pass` が 1 手ずつ確認している。
+- **打ち切った探索は何を知っているか。** どの探索の後でも、`VCTSolver::root_report()` は、決着したかどうかにかかわらず、root の証明数・反証数と、root の各手の状態（`Unexpanded`、`Open { pn, dn }`、`Proven`、`Disproven`、`Forbidden`）とその下で使ったノード数を返す（`RootReport` の `status()`、`nodes()`、`moves()`、`get(p)`。各 `RootMove` は `point()`、`status()`、`nodes()`）。読むのに費用はかからない。df-pn では、探索が兄弟の証明数をそろえるので、手を見分けるのは証明数より反証数とノード数である。受け方の側は、`VCTState::defending(&board, attacker, limit, threat_limit)`（受け方の手番。`limit` は受けの後の攻め手数）で root を作り、`VCTSolver::search` を呼ぶ。手は受けの候補になる（[06 §5](06-solver-vct.ja.md#section-5)「root の報告」）。
+- **この手は追い手か。** 相手がパスしたら、その手を打った側に四追いがあるかを問う。`VCFState::from_board(&board, player, limit)` は直前に誰が打ったかによらず `player` の手番にするので、それに `DFSSolver::new().prove(..)` を呼ぶ。`test_threat_after_pass` が 1 手ずつ確認している。
 
 <a id="section-5"></a>
 
@@ -397,6 +397,6 @@ pub enum End { Fours(Point, Point), Forbidden(Point), Unknown }
 | root の各手の pn・dn・ノード数を、決着の有無にかかわらず読む | 探索の後に `VCTSolver::root_report` |
 | 同じことを受けの各手について読む | `VCTState::defending`、`VCTSolver::search`、`root_report` |
 | どの手が追い詰めを止めるかを 1 手ずつ知る | 解いた直後に `VCTSolver::proof_tree`、手ごとに `ProofTree::zone` と `VCTSolver::proves` |
-| 直前の手が追い手か知る | `Game::play(None)` でパスし、相手の四追いを問う |
+| 直前の手が追い手か知る | その手を打った側の手番で `VCFState::from_board` を作り、`DFSSolver::prove` を呼ぶ |
 | JS から詰み手順を読む | `wasm::solve` は手順を `u8` の点コード（[02 §1](02-board-implementation.ja.md#section-1)）で返す。`decode_x` / `decode_y` で読む |
 | モードを追加する | `SolveMode` と、その `TryFrom<u8>`、`FromStr`、`ask` の `match`（`solve.rs`） |

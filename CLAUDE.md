@@ -56,14 +56,14 @@ slower and some cases time out.
   each side: where a five can be made, and how close each player is),
   `Row`/`RowKind` (three, four, five, overline..., each one or
   two segments), `forbidden.rs` (Renju forbidden-move detection for Black),
-  `zobrist.rs` (hashing for transposition tables).
+  `zobrist.rs` (hashing for transposition tables), `area.rs` (`Area`, a
+  bitset of points, e.g. the zone a failed VCF search reports) and
+  `shape.rs` (`Shape`, what a stone at an empty point would make on one
+  line — two, three, four... — `Board::shape_at`).
   `Board` is the facade over them.
 - `src/feature/` — search-side caches the solver states keep in step with
-  the moves, and what the searches collect: `area.rs` (`Area`, a bitset of
-  points, e.g. the zone a failed VCF search reports), `shape.rs`
-  (`ShapeMap`, what a stone at each point would make on each line — two,
-  three, four... — for VCT move ordering, weighed in
-  `VCTState::priority`),
+  the moves: `shape.rs` (`ShapeMap`, the `Shape` of every point on each
+  line, for VCT move ordering, weighed in `VCTState::priority`),
   `sword.rs` (`SwordMap`, a lazily updated cache of each line's swords for
   VCF) and `stale.rs` (`StaleLines`, the lines those two lazy maps have yet
   to recompute).

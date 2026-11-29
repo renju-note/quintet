@@ -1,7 +1,8 @@
+use crate::board::Area;
 use crate::board::RowKind::*;
+use crate::board::Shape;
 use crate::board::*;
-use crate::feature::area::Area;
-use crate::feature::shape::{Shape, ShapeMap};
+use crate::feature::shape::ShapeMap;
 use crate::feature::sword::SwordMap;
 use crate::mate::game::*;
 use crate::mate::mate::Mate;

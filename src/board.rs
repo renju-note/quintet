@@ -1,3 +1,4 @@
+mod area;
 mod bits;
 #[allow(clippy::module_inception)]
 mod board;
@@ -8,8 +9,10 @@ mod player;
 mod point;
 mod row;
 mod segment;
+mod shape;
 mod zobrist;
 
+pub use area::{Area, AreaPoints};
 pub use bits::Bits;
 pub use board::Board;
 pub use forbidden::ForbiddenKind;
@@ -19,6 +22,8 @@ pub use player::Player;
 pub use point::{Direction, Index, POINT_COUNT, Point, Points, SIZE};
 pub use row::{Row, RowKind};
 pub use segment::{FIVE, Segment};
+pub use shape::Shape;
+pub(crate) use shape::line_shapes;
 // Search-key helpers: the turn, a search's attacker and the VCT search's
 // threat limit are not properties of the board, so the mate solvers mix them
 // into the position hash themselves.

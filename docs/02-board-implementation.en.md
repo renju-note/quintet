@@ -19,9 +19,11 @@ Modules (declared in `src/board.rs`):
 | --- | --- |
 | `player.rs` | `Player` (`Black` / `White`) and its text form (`o` / `x`). |
 | `point.rs` | `Point` (x, y), `Points`, `Direction`, `Index` (position along a line). |
+| `area.rs` | `Area`: a set of points, one bit per point. |
 | `segment.rs` | `Segment`: five consecutive cells of a line (one place for a five) plus the cell on each side. |
 | `line.rs` | `Line`: one line as two bitmasks; its segments and the rows found from them. |
 | `row.rs` | `RowKind` (Two, Three, Sword, Four, Five, ...) and `Row` (one player's row, located on the board). |
+| `shape.rs` | `Shape`: what a stone at an empty point would make on one line through it (`Board::shape_at`). |
 | `grid.rs` | `Grid`: the 15×15 board as four arrays of `Line`s, plus row queries. |
 | `forbidden.rs` | Forbidden-move detection for Black. |
 | `zobrist.rs` | Zobrist hashing for transposition tables. |
@@ -93,8 +95,8 @@ pub struct Line { blacks: u16, whites: u16, pub size: u8 }
 
 - `blacks` / `whites`: bit `j` is set when position `j` holds a stone of
   that colour.
-- `size`: the length. 15 for horizontal and vertical lines, 5-15 for
-  diagonals (short diagonals are omitted, §4).
+- `size` (`size()`): the length. 15 for horizontal and vertical lines,
+  5-15 for diagonals (short diagonals are omitted, §4).
 
 - `put`, `remove` and `stone(j)` are plain bit operations, which keeps the
   search loop cheap.
@@ -599,3 +601,4 @@ node, so it caches them in a `SwordMap` (`src/feature/sword.rs`).
 | Forbidden: overline / double-four / double-three | `forbidden.rs`: `overline` / `double_four` / `double_three`. |
 | 9.2 "unless it makes a five" | `forbidden_strict`. |
 | 9.3 real vs. fake threes, recursive | `real_double_three` calling `forbidden_strict` on each three's eye. |
+| What a stone at `p` makes on one line: two, three, four, five... | `Board::shape_at(p, d, r)`, a `Shape` (`Shape::at` on the line's cell). |
