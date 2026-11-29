@@ -51,14 +51,28 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         attacker: Player,
         budget: &mut NodeBudget,
     ) -> Outcome<Mate> {
+        self.solve_auto_under(board, attacker, budget).0
+    }
+
+    /// [`Self::solve_auto`], and the `threat_limit` the mate was proven
+    /// under: `None` for a board that needed no search, or no mate.
+    pub(crate) fn solve_auto_under(
+        &mut self,
+        board: &Board,
+        attacker: Player,
+        budget: &mut NodeBudget,
+    ) -> (Outcome<Mate>, Option<u8>) {
         if let Some(outcome) = trivial_result(board, attacker) {
-            return outcome;
+            return (outcome, None);
         }
+        let Some(mut state) = self.search_auto(board, attacker, budget) else {
+            return (Outcome::found(None, budget), None);
+        };
+        let threat_limit = state.threat_limit();
         // As in `solve`, a proof is not abandoned for want of budget.
-        let found = self
-            .search_auto(board, attacker, budget)
-            .and_then(|mut state| self.extract(&mut state, &mut NodeBudget::unlimited()));
-        Outcome::found(found, budget)
+        let found = self.extract(&mut state, &mut NodeBudget::unlimited());
+        let proven_under = found.is_some().then_some(threat_limit);
+        (Outcome::found(found, budget), proven_under)
     }
 
     /// [`Self::solve_auto`] without recovering the line, as

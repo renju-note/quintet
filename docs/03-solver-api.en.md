@@ -180,7 +180,9 @@ reshaped; the answer is the same.
 - The work spends the same budget and is counted in the statistics. When the
   budget runs out the options stop, and the path reached so far is
   reported: a proof is never lost to them.
-- `VCTAUTO` and the reserved modes ignore the options.
+- `VCTAUTO`: the options act under the `threat_limit` its mate was proven
+  under, and `shortest` bisects between 0 and `AUTO_LIMIT` (255). The
+  reserved modes ignore the options.
 - On the `quick` VCT cases with their limits raised by 4, the attacks add up
   to 464 plain, 374 with `shortest`, 395 with `drop_redundant_four` and 361
   with both; every path they give still holds (`examples/path_options.rs`).
@@ -263,7 +265,9 @@ let result = solve(SolveMode::VCTAUTO, &board, Player::Black, limits);
   and 1 (`AUTO_THREAT_LIMITS`) in turn, a slice of the budget each, the
   slice doubling every round.
 - `Proven`: a VCT, often longer than the shortest. A longer one is often
-  cheaper to prove.
+  cheaper to prove. `solve_path` with `shortest` reports the shortest under
+  the same `threat_limit`, for several times the nodes
+  ([06 §5](06-solver-vct.en.md#section-5)).
 - `Disproven`: no VCT of any length under any of those `threat_limit`s.
   It never says "none within N moves".
 - `Unknown`: unknown, as usual.
