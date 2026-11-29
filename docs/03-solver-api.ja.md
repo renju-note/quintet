@@ -145,7 +145,7 @@ PathOptions::new().with_shortest(true).with_drop_redundant_four(true)
 - 示す受けは、元の手順のもの。追い手(四でない攻め手)の後では、証明が答える受けのうちの 1 つである。
 - `shortest` は別の詰みを選ぶ。`drop_redundant_four` は、手元の詰みの手順を縮めるだけ。両方を指定すると、手順が最も短い。
 - この作業は同じ予算を使い、統計にも数える。予算が尽きるとオプションはそこで止まり、それまでの手順を返す。オプションのせいで証明を失うことはない。
-- `VCTAUTO` と予約モードはオプションを無視する。
+- `VCTAUTO`: オプションは、詰みを証明した `threat_limit` のもとで働く。`shortest` は 0 と `AUTO_LIMIT`（255）の間を二分探索する。予約モードはオプションを無視する。
 - `quick` の追い詰めのケースの limit を 4 上げると、攻め手の合計は、そのままで 464、`shortest` で 374、`drop_redundant_four` で 395、両方で 361。オプションが返した手順は、どれも成り立つ(`examples/path_options.rs`)。
 
 ### 探索のコストも知る
@@ -224,7 +224,7 @@ let result = solve(SolveMode::VCTAUTO, &board, Player::Black, limits);
 - 手順の長さに上限を付けない。`threat_limit` 2、3、1（`AUTO_THREAT_LIMITS`）の順に探索する。
 - 各 `threat_limit` にはその回の予算の一部を割り当て、割り当ては回ごとに倍にする。
 - 結果の意味は次のとおり。
-  - `Proven`: 追い詰め。最短より長いことが多い。長い詰みのほうが証明が安いことが多いため。
+  - `Proven`: 追い詰め。最短より長いことが多い。長い詰みのほうが証明が安いことが多いため。`shortest` を指定した `solve_path` は、同じ `threat_limit` での最短を返す。ノード数は数倍になる（[06 §5](06-solver-vct.ja.md#section-5)）。
   - `Disproven`: 試したどの `threat_limit` でも、手数にかかわらず追い詰めはない。「N 手以内にはない」という意味ではない。
   - `Unknown`: いつもどおり不明。
 

@@ -643,7 +643,8 @@ solve_auto:
   - One generation for the whole call: one per slice would let the memos
     drop what the rounds under the other `threat_limit`s found.
 - **What it answers.**
-  - `Some(mate)`: a VCT, not the shortest.
+  - `Some(mate)`: a VCT, not the shortest. `solve_path` with `shortest`
+    looks for the shortest under the same `threat_limit` (below).
   - `None`, budget left: no VCT of any length under any of
     `AUTO_THREAT_LIMITS`.
   - `None`, budget exhausted: unknown.
@@ -658,6 +659,33 @@ mate and is proven here.
 | Nodes, against `vct_dfpns` at the case's own `limit` and `threat_limit` (60 positions proven by both) | median 1.02 times, total 1.85 times |
 | Nodes, against `limit` 255 under `threat_limit` 2 alone (95 proven by both) | median 1.39 times, total 1.27 times; 2 more proven |
 | Line, against the case's own `limit` | 2.9 attacks longer on average; the same on 16 of 60 |
+
+#### The shortest mate (`solve_path` with `shortest`)
+
+`solve_path(VCTAUTO, ..)` with `shortest` takes the `threat_limit` the mate
+was proven under, and bisects between 0 and `AUTO_LIMIT` for the smallest
+limit with a proof, on the same budget ([03 §2](03-solver-api.en.md#section-2)).
+
+On the benchmark cases tagged `vct` but `heavy`, 5M nodes each (105
+positions, 101 proven):
+
+| | Plain | `shortest` |
+| --- | --- | --- |
+| Attacks, total | 931 | 712 |
+| Line, against the case's own `limit` (60 positions) | 2.05 attacks longer on average; the same on 18 | the same on 53; fewer on 6, more on 1 |
+| Nodes, against plain | | median 4.2 times, total 2.8 times, up to 89 times |
+
+- Fewer or more than the case's `limit`: the mate was proven under
+  another `threat_limit` than the case's. `vct_game_black_l08_2` is
+  proven under 1, where its shortest is 10 against 8 under the case's 2.
+- On 6 positions `shortest` reports more attacks than the plain line
+  (`vct_fukumi`: 7 against 5). The plain line shows one branch of a
+  deeper mate: its 5 attacks do not hold against every defence. 7 is the
+  case's known shortest.
+- Proving that no shorter mate exists costs the most. On 3 positions
+  (`vct_black_long`, `vct_game_white_l08_4`, `vct_game_white_l09_4`) the
+  budget ran out first, and the shortest line found by then is reported.
+- A caller who wants any mate fast asks without the option.
 
 <a id="section-6"></a>
 
