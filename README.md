@@ -178,11 +178,22 @@ no threads, no filesystem, no `std::time` in library code.
 
 ## Release
 
-Publishing a GitHub release triggers
-[`.github/workflows/wasm-pack-release.yml`](.github/workflows/wasm-pack-release.yml),
-which sets the crate version from the tag (`vX.Y.Z`), runs
-`wasm-pack build --scope renju-note` and publishes the package to npm with
-trusted publishing. To build the package locally:
+Releases are made with [release-plz](https://release-plz.dev)
+([`release-plz.toml`](release-plz.toml),
+[`.github/workflows/release-plz.yml`](.github/workflows/release-plz.yml)):
+
+1. Every push to `main` opens or updates a release PR. It bumps `version` in
+   `Cargo.toml` and `Cargo.lock` and adds the changes to `CHANGELOG.md`,
+   both from the [Conventional Commits](https://www.conventionalcommits.org/)
+   since the last `vX.Y.Z` tag. Edit the version in that PR to choose another.
+2. Merging the release PR tags `vX.Y.Z` and creates the GitHub release.
+3. The release job then starts
+   [`.github/workflows/wasm-pack-release.yml`](.github/workflows/wasm-pack-release.yml),
+   which checks that the tag matches `Cargo.toml`, runs
+   `wasm-pack build --scope renju-note` and publishes the package to npm
+   with trusted publishing.
+
+To build the package locally:
 
 ```sh
 wasm-pack build --scope renju-note

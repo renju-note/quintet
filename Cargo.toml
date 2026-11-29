@@ -1,11 +1,12 @@
 [package]
 name = "quintet"
-version = "0.0.0-dev"
+version = "0.11.0"
 authors = ["yubessy <yubessy0@gmail.com>"]
 description = "Renju mate solver compilable to WebAssembly"
 license = "MIT"
 edition = "2024"
 repository = "https://github.com/renju-note/quintet"
+publish = false
 
 [lib]
 crate-type = ["cdylib", "rlib"]

@@ -1,0 +1,56 @@
+# Release with release-plz (see release-plz.toml). Its release and release PR
+# are made with GITHUB_TOKEN, which starts no other workflow: CI does not run
+# on the release PR, and publishing the release does not fire
+# wasm-pack-release.yml's `release` trigger. So the release job starts that
+# workflow itself, through workflow_dispatch, which GITHUB_TOKEN may do.
+name: Release-plz
+on:
+  push:
+    branches: [main]
+jobs:
+  release:
+    if: github.repository_owner == 'renju-note'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write # to start wasm-pack-release.yml
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - uses: dtolnay/rust-toolchain@stable
+    - id: release-plz
+      uses: release-plz/action@v0.5
+      with:
+        command: release
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Publish to npm
+      if: steps.release-plz.outputs.releases_created == 'true'
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        RELEASES: ${{ steps.release-plz.outputs.releases }}
+      run: |
+        tag="$(echo "$RELEASES" | jq -r '.[0].tag')"
+        gh workflow run wasm-pack-release.yml --repo "$GITHUB_REPOSITORY" --ref "$tag" -f tag="$tag"
+  release-pr:
+    if: github.repository_owner == 'renju-note'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: release-plz-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: release-plz/action@v0.5
+      with:
+        command: release-pr
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
