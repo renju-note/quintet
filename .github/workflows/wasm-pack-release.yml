@@ -1,16 +1,29 @@
+# Started by release-plz.yml after release-plz tags a release (a release it
+# makes with GITHUB_TOKEN does not fire `release`). The `release` trigger
+# covers a release published by hand; do not also start this workflow then.
+# npm trusted publishing is tied to this file's name: keep it.
 name: Publish to npm using wasm-pack on release
 on:
   release:
     types:
     - published
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (vX.Y.Z)
+        required: true
 jobs:
   build_and_publish:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG_NAME: ${{ inputs.tag || github.event.release.tag_name }}
     permissions:
       contents: read
       id-token: write # npm trusted publishing (OIDC); no NODE_AUTH_TOKEN needed
     steps:
     - uses: actions/checkout@v7
+      with:
+        ref: ${{ env.RELEASE_TAG_NAME }}
     - uses: dtolnay/rust-toolchain@stable
       with:
         targets: wasm32-unknown-unknown
@@ -18,11 +31,13 @@ jobs:
     - uses: taiki-e/install-action@v2
       with:
         tool: wasm-pack
-    - run: |
-        NPM_PACKAGE_VERSION="$(echo $RELEASE_TAG_NAME | sed s/v//)"
-        sed -i -e 's/version = "0.0.0-dev"/version = "'"$NPM_PACKAGE_VERSION"'"/' Cargo.toml
-      env:
-        RELEASE_TAG_NAME: ${{ github.event.release.tag_name }}
+    - name: Check the tag matches the version in Cargo.toml
+      run: |
+        version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
+        if [ "v$version" != "$RELEASE_TAG_NAME" ]; then
+          echo "::error::tag $RELEASE_TAG_NAME does not match Cargo.toml version $version"
+          exit 1
+        fi
     - run: wasm-pack build --scope renju-note
     - uses: actions/setup-node@v7
       with:

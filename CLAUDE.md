@@ -18,7 +18,7 @@ cargo test --release -- --ignored   # also run the slow tests
 cargo fmt --check
 cargo clippy --all-targets
 cargo build --target wasm32-unknown-unknown   # verify the wasm target still compiles
-wasm-pack build --scope renju-note            # what CI runs on release
+wasm-pack build --scope renju-note            # what the npm release workflow runs
 
 # Solver benchmark (benches/solvers.rs, cases in benches/cases/)
 cargo bench --bench solvers -- --tag quick        # a few seconds
@@ -143,9 +143,34 @@ slower and some cases time out.
   is only comparable between runs on the same machine. A position that is
   slow or that a change is about goes into `benches/cases/`.
 - Formatting is `rustfmt` default. Keep `cargo fmt --check` clean.
-- Commit messages and PR titles are short English imperative phrases
-  (e.g. `Fix VCF bug`, `Refactor VCT solver`). Squash-merged PRs get `(#N)`
-  appended automatically.
+- Commit messages and PR titles follow
+  [Conventional Commits](https://www.conventionalcommits.org/):
+  `<type>[(scope)][!]: <short English imperative phrase>`, e.g.
+  `fix(vcf): stop missing forbidden fours`, `perf(vct): skip known attacks`,
+  `refactor!: rename SolveMode codes`. PRs are squash-merged, so the PR title
+  becomes the commit on `main` (with `(#N)` appended): get it right.
+  release-plz reads these to choose the next version and write
+  `CHANGELOG.md` (see "Releases"), so pick the type by what users of the
+  crate or the npm package see:
+  - `feat`: new public API or behavior; `fix`: a wrong answer or a bug.
+  - `perf`: faster or smaller, same answers; `refactor`: no visible change.
+  - `docs`, `test`; `ci` for `.github/`; `build` for `Cargo.toml` and
+    dependencies; `chore` for the rest (e.g. benchmark cases, scripts).
+  - Breaking change (public Rust API, wasm signatures, `SolveMode` codes,
+    point encoding): add `!` after the type and a `BREAKING CHANGE:` footer.
+  - Scopes are optional; use the area: `board`, `vcf`, `vct`, `path`,
+    `wasm`, `bench`, `docs`.
+
+## Releases
+
+- Do not edit `version` in `Cargo.toml` by hand, and do not create `vX.Y.Z`
+  tags or GitHub releases: release-plz does both.
+  `.github/workflows/release-plz.yml` keeps a release PR open on every push
+  to `main` (config in `release-plz.toml`); merging it tags and releases,
+  and then starts `.github/workflows/wasm-pack-release.yml`, which publishes
+  to npm.
+- `wasm-pack-release.yml` keeps its name: npm trusted publishing is tied to
+  it.
 
 ## Glossary
 
