@@ -40,6 +40,9 @@ cargo run --release --example prove_cost      # benchmark cases tagged `quick`; 
 
 # What solve_path's options do to the benchmark's paths, each path checked (examples/path_options.rs)
 BUMP=4 cargo run --release --example path_options   # limits raised by 4; ~1 minute
+
+# Whether a case's line is a mate, trying every defence (examples/verify_line.rs)
+cargo run --release --example verify_line -- benches/cases/vct_black.txt [line]
 ```
 
 Always run tests in `--release`; the debug build is an order of magnitude
@@ -92,7 +95,9 @@ slower and some cases time out.
 - `examples/solve.rs` — CLI wrapper over `mate::solve`; `examples/proof_tree.rs`
   measures `VCTSolver::proof_tree` and `proves` on the benchmark cases, and
   `examples/prove_cost.rs` what `Solver::prove` saves against `solve`, and
-  `examples/path_options.rs` what `solve_path`'s options do to the paths.
+  `examples/path_options.rs` what `solve_path`'s options do to the paths;
+  `examples/verify_line.rs` checks that a case's line is a mate without
+  trusting the solver's defences (its tests run with `cargo test`).
 - `benches/` — the solver benchmark: `solvers.rs` (runner, `harness = false`)
   over the positions in `cases/*.txt`, which it also checks the answers of.
   `scripts/bench-compare.sh` runs it on a git ref and on the working tree.

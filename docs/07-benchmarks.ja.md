@@ -20,6 +20,7 @@ benches/
 ├── solvers.rs              the runner (`harness = false`)                (§2)
 └── cases/*.txt             one position per file                         (§4)
 scripts/bench-compare.sh    the runner on a git ref and on the working tree (§3)
+examples/verify_line.rs     checks that a case's line is a mate             (§4.2)
 ```
 
 <a id="section-1"></a>
@@ -169,7 +170,7 @@ board:
 
 - 変更の対象となった局面、ユーザーが遅いと感じた局面、リグレッションはここに追加する。適切なベンチマーク集合で実行されるよう、タグも付ける。
 - `expect` の手順は、ソルバーがどの詰み手順を見つけるかまで固定する。検査として役立つが、手の並べ替えを変えると、正当に別の手順が見つかることがある。
-  - そのときは、新しい手順が詰みであることを確かめてファイルを更新し、PR にその旨を書く。
+  - そのときは、新しい手順が詰みであることを `examples/verify_line.rs`（[§4.2](#section-4-2)）で確かめてファイルを更新し、PR にその旨を書く。
 - 出典の分かる局面を使い、出典（詰め連珠の作者と番号、リンクなど）をコメントに書く。
 - `quick` は速く保つ。既定の集合（`heavy` 以外すべて）は、Bench ワークフローがプルリクエストごとに走らせるので、数分に収める。
 
@@ -195,6 +196,34 @@ board:
 - **コスト。** 100 問を 1 回解くと、Apple M1 で約 140 秒。3 秒以上の 14 問に `heavy` を付けたので、既定の集合に入るのは約 40 秒。全部を走らせるには `--tag game --all`。
 - 各ファイルのコメントに、対局者と局面までの手順を書いた。
 
+<a id="section-4-2"></a>
+
+### 4.2 手順が詰みかを確かめる（`verify_line`）
+
+```sh
+cargo run --release --example verify_line -- benches/cases/vct_black.txt
+cargo run --release --example verify_line -- benches/cases/vct_black.txt F10,G9,I10,G10,H11,H12,G12
+cargo run --release --example verify_line -- benches/cases/*.txt
+```
+
+- 入力: ケースファイル 1 つと、`expect` の代わりに確かめる手順。またはケースファイルを複数。`expect` が手順でないケースは飛ばす。
+- 出力: `ok` と要した手間、または `FAIL` と、受けきれた最初の防手とそこまでの手順。失敗があれば終了コードは 1。
+- 追い詰めソルバーの防手生成（`threat_defences`）は信用しない。受け方の手番では、受け方が打てる空点をすべて試す。
+
+| 防手 | 判定 |
+| --- | --- |
+| 受け方が五を作る | 検査は失敗。 |
+| 攻め方に五が残る | その場で負け。 |
+| 手順の次の手 | 手順に沿って続ける。 |
+| それ以外 | 残りの limit 内での勝ちが要る。四追い（`VCFDFS`）、なければ追い詰め（`VCTDFPNS`、ケースの `threat_limit`）。ソルバーの手順も同じように確かめる。 |
+
+- 五を作らずに終わる手順（四々、禁点の四）も同じように最後まで確かめる。
+- `limit` は五の前の攻め方の手数を数える。`vct_auto` のケースには上限がない（`AUTO_LIMIT`）。手順から外れた防手には、`vct_auto` 自身で、1 回あたり 1M ノードまで追い詰めを探す。
+- `vcf` モードでは、攻め手はすべて四でなければならず、四追いだけを探す。
+- 一度証明した局面は確かめ直さない。メモは Zobrist ハッシュと limit をキーにする。
+- 手間: `heavy` 以外のケースはすべて通り、ほとんどは 1 秒以内に終わる。最も遅いのは `vct_game_white_l14_1`（2.4M ノード、40 万回の探索で 18 秒）と `vct_game_white_l11_1`（104k ノードで 11 秒）。
+- テスト（`cargo test --release --example verify_line`。`cargo test` でも走る）は、期待される手順が通り、壊した手順が失敗することを確かめる。
+
 <a id="section-5"></a>
 
 ## 5. チートシート
@@ -209,3 +238,4 @@ board:
 | 結果を残して後で比べる | `--save PATH`、後で `--baseline PATH` |
 | 実戦の局面を走らせる | `cargo bench --bench solvers -- --tag game --all`（[§4.1](#section-4-1)） |
 | 局面を追加する | `benches/cases/NAME.txt` を新しく作る（[§4](#section-4)） |
+| 新しい `expect` の手順が詰みか確かめる | `cargo run --release --example verify_line -- CASE.txt`（[§4.2](#section-4-2)） |
