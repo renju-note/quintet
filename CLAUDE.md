@@ -165,8 +165,9 @@ slower and some cases time out.
 
 - Do not edit `version` in `Cargo.toml` by hand, and do not create `vX.Y.Z`
   tags or GitHub releases: release-plz does both.
-  `.github/workflows/release-plz.yml` keeps a release PR open on every push
-  to `main` (config in `release-plz.toml`); merging it tags and releases,
+  Running `.github/workflows/release-plz.yml` by hand on `main` opens or
+  updates a release PR with the commits since the last tag (config in
+  `release-plz.toml`); pushes to `main` do not. Merging it tags and releases,
   and then starts `.github/workflows/wasm-pack-release.yml`, which publishes
   to npm.
 - `wasm-pack-release.yml` keeps its name: npm trusted publishing is tied to

@@ -3,13 +3,22 @@
 # on the release PR, and publishing the release does not fire
 # wasm-pack-release.yml's `release` trigger. So the release job starts that
 # workflow itself, through workflow_dispatch, which GITHUB_TOKEN may do.
+#
+# - release: on every push to main. It releases only when the pushed commit
+#   is a merged release PR (release_always = false), and does nothing
+#   otherwise.
+# - release-pr: only when this workflow is run by hand (Actions > Release-plz
+#   > Run workflow, on main). It opens the release PR, or updates the open
+#   one, with every commit since the last `vX.Y.Z` tag. Run it again to add
+#   commits merged after that.
 name: Release-plz
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 jobs:
   release:
-    if: github.repository_owner == 'renju-note'
+    if: github.repository_owner == 'renju-note' && github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -35,7 +44,10 @@ jobs:
         tag="$(echo "$RELEASES" | jq -r '.[0].tag')"
         gh workflow run wasm-pack-release.yml --repo "$GITHUB_REPOSITORY" --ref "$tag" -f tag="$tag"
   release-pr:
-    if: github.repository_owner == 'renju-note'
+    if: >-
+      github.repository_owner == 'renju-note' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write

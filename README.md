@@ -182,7 +182,10 @@ Releases are made with [release-plz](https://release-plz.dev)
 ([`release-plz.toml`](release-plz.toml),
 [`.github/workflows/release-plz.yml`](.github/workflows/release-plz.yml)):
 
-1. Every push to `main` opens or updates a release PR. It bumps `version` in
+1. Running the Release-plz workflow by hand (Actions > Release-plz >
+   Run workflow, on `main`) opens a release PR, or updates the open one.
+   Pushes to `main` do not touch it: run the workflow again to add commits
+   merged since. It bumps `version` in
    `Cargo.toml` and `Cargo.lock` and adds the changes to `CHANGELOG.md`,
    both from the [Conventional Commits](https://www.conventionalcommits.org/)
    since the last `vX.Y.Z` tag. Edit the version in that PR to choose another.
