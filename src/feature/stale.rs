@@ -9,16 +9,16 @@ use crate::board::*;
 /// move far more often than they read, so marking rather than recomputing
 /// at once is most of what makes such a map cheap.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct StaleLines(u128);
+pub(crate) struct StaleLines(u128);
 
 impl StaleLines {
     /// Every line: what a map that has read nothing yet has to compute.
-    pub fn all() -> Self {
+    pub(crate) fn all() -> Self {
         Self((1 << LINE_COUNT) - 1)
     }
 
     /// Notes that a stone was put on or taken off `p`.
-    pub fn mark(&mut self, p: Point) {
+    pub(crate) fn mark(&mut self, p: Point) {
         for d in Direction::ALL {
             if let Some(k) = Grid::line_key(d, p.to_index(d).i) {
                 self.0 |= 1 << k;
@@ -26,12 +26,12 @@ impl StaleLines {
         }
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.0 == 0
     }
 
     /// The keys of the stale lines, leaving none stale.
-    pub fn take(&mut self) -> Bits<u128> {
+    pub(crate) fn take(&mut self) -> Bits<u128> {
         Bits(std::mem::take(&mut self.0))
     }
 }

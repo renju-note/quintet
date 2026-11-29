@@ -105,14 +105,22 @@ impl Board {
         self.grid.rows(r, k)
     }
 
-    /// See [`Grid::rows_on`]: a count of `Four` rows is not a count of
-    /// fours.
+    /// `r`'s rows of kind `k` through `p`.
+    ///
+    /// One row per segment, so a count of `Four` rows is not a count of
+    /// fours: White's `xxxx.x` has two segments scoring 4 with the same eye,
+    /// which makes six. To count the points that complete a five, use
+    /// [`Self::four_eyes_on`].
     pub fn rows_on(&self, p: Point, r: Player, k: RowKind) -> impl Iterator<Item = Row> + '_ {
         self.grid.rows_on(p, r, k)
     }
 
-    /// The points where `r` makes a five through `p`: see
-    /// [`Grid::four_eyes_on`].
+    /// The eyes of `r`'s fours through `p`, line by line: the points
+    /// where `r` makes a five, each once per line.
+    ///
+    /// Two lines through `p` share no point but `p`, so the points are
+    /// distinct when `p` holds a stone. Two of them mean `r` has two ways to
+    /// a five, a double four or a straight four.
     pub fn four_eyes_on(&self, p: Point, r: Player) -> impl Iterator<Item = Point> + '_ {
         self.grid.four_eyes_on(p, r)
     }

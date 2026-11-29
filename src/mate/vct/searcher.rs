@@ -114,7 +114,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
             .collect()
     }
 
-    pub fn search_attacks(
+    pub(crate) fn search_attacks(
         &mut self,
         state: &mut VCTState,
         threshold: PnDn,
@@ -141,7 +141,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         self.expand_attacks(state, &attacks, threshold, budget).node
     }
 
-    pub fn search_defences(
+    pub(crate) fn search_defences(
         &mut self,
         state: &mut VCTState,
         threshold: PnDn,

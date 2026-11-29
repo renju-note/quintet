@@ -11,7 +11,7 @@ use Candidates::*;
 
 /// Candidate move generation, cached by position.
 impl<P: ThresholdPolicy> VCTSolver<P> {
-    pub fn generate_attacks(
+    pub(crate) fn generate_attacks(
         &mut self,
         state: &mut VCTState,
         budget: &mut NodeBudget,
@@ -30,7 +30,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         }
     }
 
-    pub fn generate_defences(
+    pub(crate) fn generate_defences(
         &mut self,
         state: &mut VCTState,
         budget: &mut NodeBudget,
@@ -124,7 +124,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
 
 /// What move generation found for a node.
 #[derive(Clone)]
-pub enum Candidates {
+pub(crate) enum Candidates {
     /// The moves to expand, best first.
     Moves(Vec<Candidate>),
     /// The node is decided without expansion (e.g. the attacker has a VCF, or
@@ -136,13 +136,13 @@ pub enum Candidates {
 /// know nothing about it: the proof number of an attack, the disproof number
 /// of a defence.
 #[derive(Clone, Copy)]
-pub struct Candidate {
+pub(crate) struct Candidate {
     pub point: Point,
     pub estimate: u32,
 }
 
 impl Candidate {
-    pub fn new(point: Point, estimate: u32) -> Self {
+    pub(crate) fn new(point: Point, estimate: u32) -> Self {
         Self {
             point,
             estimate: estimate.max(1),

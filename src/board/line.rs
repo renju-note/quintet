@@ -12,11 +12,11 @@ const MAX_SIZE: u8 = 16 - 1;
 pub struct Line {
     blacks: u16,
     whites: u16,
-    pub size: u8,
+    pub(crate) size: u8,
 }
 
 impl Line {
-    pub fn new(size: u8) -> Self {
+    pub(crate) fn new(size: u8) -> Self {
         Self {
             blacks: 0b0,
             whites: 0b0,
@@ -24,7 +24,7 @@ impl Line {
         }
     }
 
-    pub fn put(&mut self, r: Player, i: u8) {
+    pub(crate) fn put(&mut self, r: Player, i: u8) {
         let stones = 0b1 << i;
         let (blacks, whites) = match r {
             Black => (self.blacks | stones, self.whites & !stones),
@@ -34,7 +34,7 @@ impl Line {
         self.whites = whites;
     }
 
-    pub fn remove(&mut self, i: u8) {
+    pub(crate) fn remove(&mut self, i: u8) {
         let stones = 0b1 << i;
         self.blacks &= !stones;
         self.whites &= !stones;
@@ -63,7 +63,7 @@ impl Line {
         Bits(my)
     }
 
-    pub fn empty_cells(&self) -> Bits<u16> {
+    pub(crate) fn empty_cells(&self) -> Bits<u16> {
         Bits(!(self.blacks | self.whites) & ((1 << self.size) - 1))
     }
 
@@ -83,8 +83,8 @@ impl Line {
 
     /// `r`'s rows of kind `k` in the line, as `(j, segment)`, `j`
     /// being where the segment starts: the segments where
-    /// [`RowKind::matches`] holds, the one before each as its `prev`.
-    pub fn rows(&self, r: Player, k: RowKind) -> Rows {
+    /// `RowKind::matches` holds, the one before each as its `prev`.
+    pub(crate) fn rows(&self, r: Player, k: RowKind) -> Rows {
         Rows {
             line: *self,
             starts: Bits(self.row_starts(r, k)),
@@ -93,7 +93,7 @@ impl Line {
 
     /// [`Self::rows`], only those through cell `i`. For a row of
     /// two segments, both have to be through it.
-    pub fn rows_on(&self, i: u8, r: Player, k: RowKind) -> Rows {
+    pub(crate) fn rows_on(&self, i: u8, r: Player, k: RowKind) -> Rows {
         Rows {
             line: *self,
             starts: Bits(self.row_starts_on(i, r, k)),
@@ -102,7 +102,7 @@ impl Line {
 
     /// [`Self::row_starts`], only those of [`Self::rows_on`].
     #[inline]
-    pub fn row_starts_on(&self, i: u8, r: Player, k: RowKind) -> u16 {
+    pub(crate) fn row_starts_on(&self, i: u8, r: Player, k: RowKind) -> u16 {
         let first = i.saturating_sub(if k.spans_two() { 3 } else { 4 });
         self.row_starts(r, k) & starts_between(first, i)
     }
@@ -111,7 +111,7 @@ impl Line {
     /// there is no room for a five beside the opponent's stones, else how
     /// many stones `r` has on it plus one, which no segment's
     /// [`Segment::score`] reaches.
-    pub fn score_bound(&self, r: Player) -> u8 {
+    pub(crate) fn score_bound(&self, r: Player) -> u8 {
         let (my, op) = self.my_op(r);
         if self.size < op.count_ones() as u8 + 5 {
             return 0;
@@ -122,7 +122,7 @@ impl Line {
     /// Bit `j` is set if `r` has a row of kind `k` at the segment
     /// starting at cell `j`: the starts [`Self::rows`] gives.
     #[inline]
-    pub fn row_starts(&self, r: Player, k: RowKind) -> u16 {
+    pub(crate) fn row_starts(&self, r: Player, k: RowKind) -> u16 {
         let n = k.stones();
         match k {
             Sword | Four | Five => self.score_mask(r, n),
@@ -140,7 +140,7 @@ impl Line {
     /// [`Self::row_starts`] of [`Two`], [`Three`] and [`Straight`], for
     /// any `n`.
     #[inline]
-    pub fn open_starts(&self, r: Player, n: u8) -> u16 {
+    pub(crate) fn open_starts(&self, r: Player, n: u8) -> u16 {
         let (my, _) = self.my_op(r);
         let s = self.score_mask(r, n);
         s & s << 1 & !(my >> 4)
@@ -151,14 +151,14 @@ impl Line {
     /// a [`Two`] to a [`Three`] and so on. The union of
     /// [`Row::eyes`](super::Row::eyes) over [`Self::rows`], as a bitmask.
     #[inline]
-    pub fn row_eyes(&self, r: Player, k: RowKind) -> u16 {
+    pub(crate) fn row_eyes(&self, r: Player, k: RowKind) -> u16 {
         self.eyes_of(self.row_starts(r, k), k.eye_cells())
     }
 
     /// The empty cells among `cells` (bit `k` for cell `k` of a segment)
     /// of the segments starting at the bits of `starts`.
     #[inline]
-    pub fn eyes_of(&self, starts: u16, cells: u8) -> u16 {
+    pub(crate) fn eyes_of(&self, starts: u16, cells: u8) -> u16 {
         let spread = Bits(cells).fold(0, |acc, k| acc | starts << k);
         spread & self.empty_cells().0
     }
@@ -166,14 +166,14 @@ impl Line {
     /// Bit `j` is set if the segment starting at cell `j` scores `n` for
     /// `r` ([`Segment::score`]), for all the segments at once.
     #[inline]
-    pub fn score_mask(&self, r: Player, n: u8) -> u16 {
+    pub(crate) fn score_mask(&self, r: Player, n: u8) -> u16 {
         self.count_mask(r, n) & !self.overline(r)
     }
 
     /// Bit `j` is set if the segment starting at cell `j` is free for `r`
     /// and has `n` of its stones ([`Segment::is_free`], [`Segment::count`]).
     #[inline]
-    pub fn count_mask(&self, r: Player, n: u8) -> u16 {
+    pub(crate) fn count_mask(&self, r: Player, n: u8) -> u16 {
         let (digits, free) = self.tally(r);
         select(digits, n) & free
     }
@@ -235,7 +235,7 @@ fn starts_between(first: u8, last: u8) -> u16 {
 
 /// The segments of a line where one player has a row of one kind:
 /// [`Line::rows`].
-pub struct Rows {
+pub(crate) struct Rows {
     line: Line,
     /// Where the segments not given yet start.
     starts: Bits<u16>,

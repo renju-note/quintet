@@ -20,32 +20,32 @@ pub const AUTO_LIMIT: u8 = u8::MAX;
 /// against 47k) and the only one that finds `vct_fukumi`; 1 is the only
 /// one that finds `vct_game_black_l08_2` within 5M nodes, and 4 the only
 /// one that finds `vct_quiet_attack`.
-pub const AUTO_THREAT_LIMITS: [u8; 4] = [2, 3, 1, 4];
+pub(crate) const AUTO_THREAT_LIMITS: [u8; 4] = [2, 3, 1, 4];
 
 /// How many [`AUTO_FIRST_SLICE`]s each of [`AUTO_THREAT_LIMITS`] gets per
 /// round: most for 2, which proves most positions, and least for 4, which
 /// few positions need.
-pub const AUTO_SLICE_SHARES: [u64; 4] = [6, 4, 2, 1];
+pub(crate) const AUTO_SLICE_SHARES: [u64; 4] = [6, 4, 2, 1];
 
 /// The unit of the first round's slices: `threat_limit`
 /// `AUTO_THREAT_LIMITS[i]` gets `AUTO_SLICE_SHARES[i]` of them. Every round
 /// doubles the slices.
-pub const AUTO_FIRST_SLICE: u64 = 1_000;
+pub(crate) const AUTO_FIRST_SLICE: u64 = 1_000;
 
 /// Searching with only a node budget.
 impl<P: ThresholdPolicy> VCTSolver<P> {
     /// Looks for a VCT by `attacker` on `board` with no `limit` or
     /// `threat_limit` to choose: only `budget` bounds the work.
     ///
-    /// Searches at [`AUTO_LIMIT`] under each of [`AUTO_THREAT_LIMITS`] in
-    /// turn, a slice of the budget each ([`AUTO_SLICE_SHARES`] of
-    /// [`AUTO_FIRST_SLICE`]), the slices doubling every round. The first
+    /// Searches at [`AUTO_LIMIT`] under each of the `threat_limit`s 2, 3, 1
+    /// and 4 in turn, a slice of the budget each (6, 4, 2 and 1 thousand
+    /// nodes in the first round), the slices doubling every round. The first
     /// proof wins. A search that ran out of its slice goes on in the next
     /// round from what the tables kept, so the rounds lose little to
     /// starting over. One that finished without a
     /// proof is not asked again.
     ///
-    /// `Disproven` means no VCT under any of [`AUTO_THREAT_LIMITS`], of any
+    /// `Disproven` means no VCT under any of those `threat_limit`s, of any
     /// length. The mate found is not the shortest: a longer one is often
     /// cheaper to prove. A board that needs no search is answered as
     /// [`Solver::solve`] answers it.

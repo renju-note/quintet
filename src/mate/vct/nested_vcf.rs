@@ -26,7 +26,7 @@ use crate::mate::vcf::IDDFSSolver;
 /// [`threat_limit`](VCTState::threat_limit), so one solver serves every
 /// `threat_limit`: its memo is keyed by the depth it was asked at, which says
 /// nothing about the `threat_limit` it came from.
-pub struct NestedVCF {
+pub(super) struct NestedVCF {
     solver: IDDFSSolver,
     /// How many attacker moves the nested VCF may take, at most: fixed for
     /// the defender's, the state's `threat_limit` for the attacker's.
@@ -37,12 +37,12 @@ pub struct NestedVCF {
 
 impl NestedVCF {
     /// The attacker's, as deep as each state's `threat_limit`.
-    pub fn attacker(carry_capacity: usize) -> Self {
+    pub(super) fn attacker(carry_capacity: usize) -> Self {
         Self::new(true, None, carry_capacity)
     }
 
     /// The defender's, `depth` deep whatever the state.
-    pub fn defender(depth: u8, carry_capacity: usize) -> Self {
+    pub(super) fn defender(depth: u8, carry_capacity: usize) -> Self {
         Self::new(false, Some(depth), carry_capacity)
     }
 
@@ -59,7 +59,7 @@ impl NestedVCF {
     }
 
     /// Does this side, to move now, have a VCF?
-    pub fn vcf(&mut self, state: &mut VCTState, budget: &mut NodeBudget) -> Option<Mate> {
+    pub(super) fn vcf(&mut self, state: &mut VCTState, budget: &mut NodeBudget) -> Option<Mate> {
         assert_eq!(state.attacking(), self.for_attacker);
         let state = &mut state.vcf_state(self.depth(state));
         self.solver.search(state, budget)
@@ -69,7 +69,7 @@ impl NestedVCF {
     /// stone of this side's could give it one: the zone of
     /// [`DFSSolver::search_zone`](crate::mate::DFSSolver::search_zone).
     /// The zone is only complete if the budget did not run out.
-    pub fn vcf_or_zone(
+    pub(super) fn vcf_or_zone(
         &mut self,
         state: &mut VCTState,
         budget: &mut NodeBudget,
@@ -83,21 +83,21 @@ impl NestedVCF {
     }
 
     /// Would this side have a VCF if the other side, to move now, passed?
-    pub fn threat(&mut self, state: &mut VCTState, budget: &mut NodeBudget) -> Option<Mate> {
+    pub(super) fn threat(&mut self, state: &mut VCTState, budget: &mut NodeBudget) -> Option<Mate> {
         assert_ne!(state.attacking(), self.for_attacker);
         let state = &mut state.threat_state(self.depth(state));
         self.solver.search(state, budget)
     }
 
-    pub fn clear(&mut self) {
+    pub(super) fn clear(&mut self) {
         self.solver.clear();
     }
 
-    pub fn advance_generation(&mut self) {
+    pub(super) fn advance_generation(&mut self) {
         self.solver.advance_generation();
     }
 
-    pub fn memo_len(&self) -> usize {
+    pub(super) fn memo_len(&self) -> usize {
         self.solver.memo_len()
     }
 }

@@ -172,11 +172,11 @@ impl Index {
         }
     }
 
-    pub fn offset(&self, step: u8) -> Self {
+    pub(crate) fn offset(&self, step: u8) -> Self {
         Self::new(self.d, self.i, self.j + step)
     }
 
-    pub fn checked_offset(&self, step: i8) -> Option<Self> {
+    pub(crate) fn checked_offset(&self, step: i8) -> Option<Self> {
         let j = self.j as i8 + step;
         if 0 <= j && j <= self.max_j() as i8 {
             Some(Self::new(self.d, self.i, j as u8))
@@ -185,12 +185,15 @@ impl Index {
         }
     }
 
-    pub fn offsets<I: Iterator<Item = u8>>(&self, steps: I) -> impl Iterator<Item = Self> + use<I> {
+    pub(crate) fn offsets<I: Iterator<Item = u8>>(
+        &self,
+        steps: I,
+    ) -> impl Iterator<Item = Self> + use<I> {
         let start = *self;
         steps.map(move |s| start.offset(s))
     }
 
-    pub fn max_j(&self) -> u8 {
+    pub(crate) fn max_j(&self) -> u8 {
         let n = SIZE - 1;
         let i = self.i;
         match self.d {
@@ -220,7 +223,7 @@ pub enum Direction {
     Descending,
 }
 
-pub use Direction::*;
+pub(super) use Direction::*;
 
 impl Direction {
     pub const ALL: [Self; 4] = [Vertical, Horizontal, Ascending, Descending];

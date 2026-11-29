@@ -7,7 +7,7 @@ pub enum Player {
     White,
 }
 
-pub use Player::*;
+pub(super) use Player::*;
 
 impl Player {
     pub fn opponent(&self) -> Self {

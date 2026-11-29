@@ -3,8 +3,8 @@
 /// A budget is the only way to interrupt a solver. The crate must keep
 /// compiling for `wasm32-unknown-unknown`, so there is no clock here: a caller
 /// with a time control or cancellation flag passes a stop predicate with
-/// [`NodeBudget::with_stop`], which [`NodeBudget::consume`] polls every
-/// `STOP_POLL` nodes.
+/// [`NodeBudget::with_stop`], which the search polls every `STOP_POLL`
+/// nodes.
 ///
 /// The same budget can be passed to several `solve` calls in a row to bound
 /// their total work; a solver that is handed an exhausted budget gives up
@@ -80,13 +80,17 @@ impl<'a> NodeBudget<'a> {
     /// thereafter. Once `stop()` returns `true`, the budget becomes exhausted.
     ///
     /// ```
-    /// use quintet::mate::NodeBudget;
+    /// use quintet::board::{Board, Player};
+    /// use quintet::mate::{NodeBudget, SolveLimits, SolveMode, solve_with_budget};
     /// use std::time::{Duration, Instant};
     ///
+    /// let board: Board = "H8,A1,I8,A2,J8".parse().unwrap();
     /// let deadline = Instant::now() + Duration::from_millis(50);
     /// let stop = || Instant::now() >= deadline;
     /// let mut budget = NodeBudget::unlimited().with_stop(&stop);
-    /// assert!(budget.consume());
+    /// let limits = SolveLimits::new(3);
+    /// let result = solve_with_budget(SolveMode::VCFDFS, &board, Player::Black, limits, &mut budget);
+    /// assert!(result.is_proven());
     /// ```
     pub fn with_stop<'b>(self, stop: &'b dyn Fn() -> bool) -> NodeBudget<'b> {
         NodeBudget {
@@ -101,7 +105,7 @@ impl<'a> NodeBudget<'a> {
     /// Counts one node. Returns `false` once the node limit is reached or the
     /// stop signal triggers, after which the budget stays exhausted until
     /// [`NodeBudget::reset`].
-    pub fn consume(&mut self) -> bool {
+    pub(crate) fn consume(&mut self) -> bool {
         if self.exhausted {
             return false;
         }

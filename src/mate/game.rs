@@ -133,7 +133,7 @@ pub enum Event {
     Defeated(End),
 }
 
-pub use Event::*;
+pub(super) use Event::*;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 pub enum End {
@@ -142,7 +142,7 @@ pub enum End {
     Unknown,
 }
 
-pub use End::*;
+pub(super) use End::*;
 
 impl fmt::Display for End {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {

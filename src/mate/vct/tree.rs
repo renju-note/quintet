@@ -83,7 +83,7 @@ impl ProofTree {
     ///   with, or to win by;
     /// - at each node where the defender moves, the zone of the search that
     ///   showed the defender has no VCF
-    ///   ([`DFSSolver::search_zone`](crate::mate::DFSSolver::search_zone)).
+    ///   (`DFSSolver::search_zone`).
     ///
     /// The distance-five rings for forbidden points are the same
     /// approximation as in `search_zone` and

@@ -6,9 +6,10 @@ use super::*;
 /// through it, from nothing to a five, as the rules tell it:
 /// [`Board::shape_at`].
 ///
-/// [`Self::rank`] tells how far a shape is from a five, as the VCT
-/// search's move ordering weighs it: the three kinds of four rank alike,
-/// and a dead cell and Black's overline rank with [`Self::Nothing`].
+/// The variants are ordered from weakest to strongest. The VCT search's
+/// move ordering weighs a shape by how far it is from a five: the three
+/// kinds of four alike, and a dead cell and Black's overline as
+/// [`Self::Nothing`].
 ///
 /// [`Board::shape_at`]: super::Board::shape_at
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Default)]
@@ -50,7 +51,7 @@ impl Shape {
     /// and 5 for a five; 0 for nothing, a dead cell and an overline, which
     /// make nothing that can become a five.
     #[inline]
-    pub const fn rank(self) -> u8 {
+    pub(crate) const fn rank(self) -> u8 {
         match self {
             Shape::Dead | Shape::Nothing | Shape::Overline => 0,
             Shape::Two => 1,
@@ -68,7 +69,7 @@ impl Shape {
     /// Only cell `j` is worked out, strongest shape first, so this costs
     /// less than working out the whole line when a caller asks about a few
     /// cells and keeps no map.
-    pub fn at(line: &Line, j: u8, r: Player) -> Self {
+    pub(crate) fn at(line: &Line, j: u8, r: Player) -> Self {
         debug_assert!(line.stone(j).is_none());
         let bit = 1u16 << j;
         let has = |mask: u16| mask & bit != 0;

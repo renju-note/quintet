@@ -4,7 +4,7 @@ use std::hash::{BuildHasherDefault, Hasher};
 /// The keys are Zobrist hashes, already uniformly distributed, so hashing
 /// them again (std's default is SipHash) is pure cost.
 #[derive(Default)]
-pub struct ZobristHasher(u64);
+pub(super) struct ZobristHasher(u64);
 
 impl Hasher for ZobristHasher {
     fn finish(&self) -> u64 {
@@ -20,7 +20,7 @@ impl Hasher for ZobristHasher {
     }
 }
 
-pub type ZobristBuildHasher = BuildHasherDefault<ZobristHasher>;
+pub(super) type ZobristBuildHasher = BuildHasherDefault<ZobristHasher>;
 
 /// What the solvers remember between searches, keyed by
 /// [`State::zobrist_hash`](crate::mate::State::zobrist_hash).
@@ -49,14 +49,14 @@ pub type ZobristBuildHasher = BuildHasherDefault<ZobristHasher>;
 /// in the table, so a memo that refused or evicted an entry mid-search would
 /// send `expand_attacks` round its loop again on the same child — a spin
 /// with an unlimited budget. Within one search the node budget is the bound.
-pub struct Memo<V> {
+pub(super) struct Memo<V> {
     entries: HashMap<u64, Entry<V>, ZobristBuildHasher>,
     generation: u32,
     carry_capacity: usize,
 }
 
 impl<V> Memo<V> {
-    pub fn new(carry_capacity: usize) -> Self {
+    pub(super) fn new(carry_capacity: usize) -> Self {
         Self {
             entries: HashMap::default(),
             generation: 0,
@@ -65,7 +65,7 @@ impl<V> Memo<V> {
     }
 
     /// Forgets everything.
-    pub fn clear(&mut self) {
+    pub(super) fn clear(&mut self) {
         self.entries.clear();
         self.generation = 0;
     }
@@ -73,7 +73,7 @@ impl<V> Memo<V> {
     /// Opens a new generation, first dropping everything but the previous
     /// one if the memo has outgrown `carry_capacity`. Call it once per
     /// search, not per node.
-    pub fn advance_generation(&mut self) {
+    pub(super) fn advance_generation(&mut self) {
         let previous = self.generation;
         self.generation = self.generation.wrapping_add(1);
         if self.entries.len() > self.carry_capacity {
@@ -81,15 +81,15 @@ impl<V> Memo<V> {
         }
     }
 
-    pub fn len(&self) -> usize {
+    pub(super) fn len(&self) -> usize {
         self.entries.len()
     }
 
-    pub fn get(&self, key: u64) -> Option<&V> {
+    pub(super) fn get(&self, key: u64) -> Option<&V> {
         self.entries.get(&key).map(|e| &e.value)
     }
 
-    pub fn insert(&mut self, key: u64, value: V) {
+    pub(super) fn insert(&mut self, key: u64, value: V) {
         self.entries.insert(
             key,
             Entry {

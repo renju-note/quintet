@@ -3,7 +3,7 @@ use super::player::*;
 use std::fmt;
 
 /// The number of stones in a row that wins.
-pub const FIVE: u8 = 5;
+pub(crate) const FIVE: u8 = 5;
 
 /// The five cells of a segment, bits 1-5.
 const CELLS: u8 = 0b0111110;
@@ -33,7 +33,7 @@ pub struct Segment {
 
 impl Segment {
     /// A segment from its stones, laid out as described on [`Segment`].
-    pub fn new(blacks: u8, whites: u8) -> Self {
+    pub(crate) fn new(blacks: u8, whites: u8) -> Self {
         Self { blacks, whites }
     }
 
@@ -87,14 +87,14 @@ impl Segment {
 
     /// [`Self::stones`] as a bitmask, bit `k` for cell `k`.
     #[inline]
-    pub fn stone_bits(&self, r: Player) -> u8 {
+    pub(crate) fn stone_bits(&self, r: Player) -> u8 {
         let (my, _) = self.my_op(r);
         (my & CELLS) >> 1
     }
 
     /// [`Self::eyes`] as a bitmask, bit `k` for cell `k`.
     #[inline]
-    pub fn eye_bits(&self, r: Player) -> u8 {
+    pub(crate) fn eye_bits(&self, r: Player) -> u8 {
         if self.is_alive(r) {
             !self.stone_bits(r) & 0b11111
         } else {

@@ -6,11 +6,12 @@ use crate::mate::game::*;
 use crate::mate::mate::*;
 use crate::mate::memo::Memo;
 use crate::mate::solver::Solver;
+use crate::mate::solver::sealed::Search;
 use crate::mate::state::State;
 
 /// How many dead ends a solver carries into a new search before it starts
 /// dropping what older searches left behind. See [`Memo`].
-pub const DEFAULT_CARRY_CAPACITY: usize = 1 << 16;
+pub(super) const DEFAULT_CARRY_CAPACITY: usize = 1 << 16;
 
 /// Depth-first VCF search.
 ///
@@ -52,7 +53,7 @@ impl DFSSolver {
     /// solver evaluating threats — does not churn the memo.
     ///
     /// [`IDDFSSolver`]: super::IDDFSSolver
-    pub fn search(&mut self, state: &mut VCFState, budget: &mut NodeBudget) -> Option<Mate> {
+    pub(crate) fn search(&mut self, state: &mut VCFState, budget: &mut NodeBudget) -> Option<Mate> {
         self.search_zone(state, budget, &mut Area::new())
     }
 
@@ -80,7 +81,7 @@ impl DFSSolver {
     ///
     /// Nothing else is looked at, and the rest of the board plays no part
     /// in the answer. After a VCF was found `zone` means nothing.
-    pub fn search_zone(
+    pub(crate) fn search_zone(
         &mut self,
         state: &mut VCFState,
         budget: &mut NodeBudget,
@@ -251,13 +252,15 @@ fn attack_zone(board: &Board, attack: Point, attacker: Player) -> Area {
     area
 }
 
-impl Solver for DFSSolver {
+impl Search for DFSSolver {
     type State = VCFState;
 
     fn search_path(&mut self, state: &mut VCFState, budget: &mut NodeBudget) -> Option<Mate> {
         self.search(state, budget)
     }
+}
 
+impl Solver for DFSSolver {
     fn clear(&mut self) {
         self.dead_ends.clear();
     }

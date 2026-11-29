@@ -161,16 +161,23 @@ pub struct Key { pub position: u64, pub limit: u8 }
 ## 4. `Solver`: 1 つの問い、1 つの世代
 
 ```rust
-pub trait Solver {
-    type State: State;
+pub trait Solver: sealed::Search {
     fn solve(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Outcome<Mate>;   // provided
     fn prove(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Outcome<Proof>;  // provided
-    fn search_path(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Option<Mate>;
     fn clear(&mut self);
     fn advance_generation(&mut self);
     fn memo_len(&self) -> usize;
 }
+
+pub(crate) mod sealed {
+    pub trait Search {
+        type State: State;
+        fn search_path(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Option<Mate>;
+    }
+}
 ```
+
+`Search` は非公開モジュールの中の公開トレイトなので、実装できるのはこのクレートのソルバーだけで、`Solver` は外部から実装できない（sealed）。`State`、`Game`、`Key` もクレート内だけのもので、呼び出し側は `from_board`（または `VCTState::defending`）で状態を作る。
 
 どのソルバーにも `solve` と `search` の 2 つの入口があり、役割分担は共通している。
 

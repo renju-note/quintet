@@ -58,7 +58,7 @@ impl Area {
     /// from it, `p` included, whether empty or not. Only `4` and `5` are
     /// tabulated.
     #[inline]
-    pub fn around(p: Point, distance: u8) -> &'static Self {
+    pub(crate) fn around(p: Point, distance: u8) -> &'static Self {
         let i = u8::from(p) as usize;
         match distance {
             4 => &AROUND_4[i],

@@ -123,7 +123,7 @@ impl Proof {
     /// # Panics
     ///
     /// If `mate` has no moves, which no solver reports.
-    pub fn of(mate: &Mate) -> Self {
+    pub(crate) fn of(mate: &Mate) -> Self {
         Self {
             first_move: mate.path[0],
         }

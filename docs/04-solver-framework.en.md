@@ -178,16 +178,26 @@ The two parts are kept apart because they are remembered differently:
 ## 4. `Solver`: one question, one generation
 
 ```rust
-pub trait Solver {
-    type State: State;
+pub trait Solver: sealed::Search {
     fn solve(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Outcome<Mate>;   // provided
     fn prove(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Outcome<Proof>;  // provided
-    fn search_path(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Option<Mate>;
     fn clear(&mut self);
     fn advance_generation(&mut self);
     fn memo_len(&self) -> usize;
 }
+
+pub(crate) mod sealed {
+    pub trait Search {
+        type State: State;
+        fn search_path(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Option<Mate>;
+    }
+}
 ```
+
+`Search` is public in a private module, so the crate's solvers implement
+it and nothing outside can: `Solver` is sealed. `State`, `Game` and `Key`
+are crate-private too; a caller builds a state with `from_board` (or
+`VCTState::defending`).
 
 Every solver has two entry points, split the same way in all three:
 

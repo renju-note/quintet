@@ -16,12 +16,13 @@ pub use area::{Area, AreaPoints};
 pub use bits::Bits;
 pub use board::Board;
 pub use forbidden::ForbiddenKind;
-pub use grid::{Grid, LINE_COUNT};
-pub use line::{Line, Rows};
+pub(crate) use grid::{Grid, LINE_COUNT};
+pub use line::Line;
 pub use player::Player;
 pub use point::{Direction, Index, POINT_COUNT, Point, Points, SIZE};
 pub use row::{Row, RowKind};
-pub use segment::{FIVE, Segment};
+pub(crate) use segment::FIVE;
+pub use segment::Segment;
 pub use shape::Shape;
 pub(crate) use shape::line_shapes;
 // Search-key helpers: the turn, a search's attacker and the VCT search's
