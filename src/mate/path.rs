@@ -9,7 +9,7 @@ use super::solver::Solver;
 use super::state::State;
 use super::vcf::{DFSSolver, VCFState};
 use super::vct::{
-    DFPNSVCTSolver, DFSVCTSolver, PNSVCTSolver, ThresholdPolicy, VCTSolver, VCTState,
+    AUTO_LIMIT, DFPNSVCTSolver, DFSVCTSolver, PNSVCTSolver, ThresholdPolicy, VCTSolver, VCTState,
 };
 use crate::board::RowKind::*;
 use crate::board::*;
@@ -86,7 +86,12 @@ impl PathOptions {
 ///   The defences shown are the ones the path had. After a threat they are
 ///   one defence among those the proof answers.
 ///
-/// `VCTAUTO` and the reserved modes ignore the options.
+/// `VCTAUTO` searches at [`AUTO_LIMIT`], and the options act under the
+/// `threat_limit` its mate was proven under: `shortest` bisects between 0
+/// and `AUTO_LIMIT`, asking the path's own length first. Its mate is often
+/// longer than it needs, and proving that no shorter one exists is the
+/// costly part: a caller who wants any mate fast asks without options. The
+/// reserved modes ignore the options.
 ///
 /// ```
 /// use quintet::board::{Board, Player};
@@ -105,7 +110,7 @@ pub fn solve_path(
     limits: SolveLimits,
     options: PathOptions,
 ) -> (SolveResult, SolveStats) {
-    if !options.any() || matches!(mode, VCFIDDFS | VCTIDDFS | VCTAUTO) {
+    if !options.any() || matches!(mode, VCFIDDFS | VCTIDDFS) {
         return solve_with_stats(mode, board, attacker, limits);
     }
     let budget = &mut limits.budget();
@@ -171,7 +176,24 @@ pub fn solve_path(
                 budget,
             )
         }
-        VCFIDDFS | VCTIDDFS | VCTAUTO => unreachable!("answered above"),
+        VCTAUTO => {
+            let mut solver = DFPNSVCTSolver::new(depth);
+            match solver.solve_auto_under(board, attacker, budget) {
+                // Shaped under the `threat_limit` the mate was proven under.
+                (Outcome::Proven(mate), Some(threat_limit)) => reshape(
+                    solver,
+                    mate,
+                    AUTO_LIMIT,
+                    |limit| VCTState::from_board(board, attacker, limit, threat_limit),
+                    options,
+                    true,
+                    vct_wins(attacker, threat_limit),
+                    budget,
+                ),
+                (outcome, _) => (outcome, solver.memo_len()),
+            }
+        }
+        VCFIDDFS | VCTIDDFS => unreachable!("answered above"),
     };
     let stats = SolveStats {
         nodes: budget.nodes(),
@@ -191,14 +213,30 @@ fn shaped<S: Solver>(
     state: impl Fn(u8) -> S::State,
     options: PathOptions,
     threats: bool,
+    wins: impl FnMut(&mut S, &Board, u8, &mut NodeBudget) -> bool,
+    budget: &mut NodeBudget,
+) -> (Outcome<Mate>, usize) {
+    let outcome = solver.solve(&mut state(limit), budget);
+    let Outcome::Proven(mate) = outcome else {
+        return (outcome, solver.memo_len());
+    };
+    reshape(solver, mate, limit, state, options, threats, wins, budget)
+}
+
+/// The options of [`solve_path`] applied to `mate`, which `solver` proved
+/// at `limit`: see [`shaped`].
+#[allow(clippy::too_many_arguments)]
+fn reshape<S: Solver>(
+    mut solver: S,
+    mut mate: Mate,
+    limit: u8,
+    state: impl Fn(u8) -> S::State,
+    options: PathOptions,
+    threats: bool,
     mut wins: impl FnMut(&mut S, &Board, u8, &mut NodeBudget) -> bool,
     budget: &mut NodeBudget,
 ) -> (Outcome<Mate>, usize) {
     let root = state(limit);
-    let outcome = solver.solve(&mut state(limit), budget);
-    let Outcome::Proven(mut mate) = outcome else {
-        return (outcome, solver.memo_len());
-    };
     let mut proven_at = limit;
     if options.shortest {
         (mate, proven_at) = shortest(&mut solver, mate, limit, &state, budget);
@@ -486,6 +524,22 @@ mod tests {
         assert!(lengths[1..].iter().all(|&n| n < plain), "{lengths:?}");
         // The shortest is the 4 attacks the case is known for.
         assert_eq!(lengths[1], 4);
+    }
+
+    /// `VCTAUTO` finds a longer VCT than it needs; `shortest` brings it
+    /// down to the 4 attacks of the case, and the path still holds.
+    #[test]
+    fn test_shortest_auto() {
+        let board = game_board();
+        let limits = SolveLimits::new(0).with_max_nodes(1_000_000);
+        let options = PathOptions::new().with_shortest(true);
+        let plain = solve_path(VCTAUTO, &board, White, limits, PathOptions::new()).0;
+        let (short, stats) = solve_path(VCTAUTO, &board, White, limits, options);
+        let (plain, short) = (plain.into_mate().unwrap(), short.into_mate().unwrap());
+        assert!(plain.n_attacks() > 4, "{}", path(&plain));
+        assert_eq!(short.n_attacks(), 4, "{}", path(&short));
+        assert!(holds(&board, White, &short, 4, 2), "{}", path(&short));
+        assert!(stats.nodes <= 1_000_000);
     }
 
     /// The board of `vct_board` in `solve.rs`'s tests.
