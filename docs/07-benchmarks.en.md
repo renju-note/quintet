@@ -20,7 +20,7 @@ benches/
 ├── solvers.rs              the runner (`harness = false`)                (§2)
 └── cases/*.txt             one position per file                         (§4)
 scripts/bench-compare.sh    the runner on a git ref and on the working tree (§3)
-examples/verify_line.rs     checks that a case's line is a mate             (§4.2)
+examples/verify_path.rs     checks that a case's path is a mate             (§4.2)
 ```
 
 <a id="section-1"></a>
@@ -185,7 +185,7 @@ Adding a case:
   regression all belong here. Tag it so it lands in the right set.
 - An `expect` line pins down which winning line the solver finds. A useful
   check, but a change to move ordering can legitimately find another. Then
-  check that the new line is a mate with `examples/verify_line.rs`
+  check that the new line is a mate with `examples/verify_path.rs`
   ([§4.2](#section-4-2)), and update the file, saying so in the PR.
 - Take positions of known origin, and write it in a comment: a puzzle's
   author and number, or a link.
@@ -231,16 +231,16 @@ positions met in play instead.
 
 <a id="section-4-2"></a>
 
-### 4.2 Checking that a line is a mate (`verify_line`)
+### 4.2 Checking that a path is a mate (`verify_path`)
 
 ```sh
-cargo run --release --example verify_line -- benches/cases/vct_black.txt
-cargo run --release --example verify_line -- benches/cases/vct_black.txt F10,G9,I10,G10,H11,H12,G12
-cargo run --release --example verify_line -- benches/cases/*.txt
+cargo run --release --example verify_path -- benches/cases/vct_black.txt
+cargo run --release --example verify_path -- benches/cases/vct_black.txt F10,G9,I10,G10,H11,H12,G12
+cargo run --release --example verify_path -- benches/cases/*.txt
 ```
 
-- Input: one case file and a line to check instead of its `expect`, or
-  several case files. A case whose `expect` is not a line is skipped.
+- Input: one case file and a path to check instead of its `expect`, or
+  several case files. A case whose `expect` is not a path is skipped.
 - Output: `ok` with the work it took, or `FAIL` with the first defence
   that holds and the moves that lead to it. The exit code is 1 on a failure.
 - It does not trust the VCT solver's defences (`threat_defences`). At
@@ -250,13 +250,13 @@ cargo run --release --example verify_line -- benches/cases/*.txt
 | --- | --- |
 | Makes five for the defender | The check fails. |
 | Leaves the attacker a five | Refuted at once. |
-| The line's next move | Followed along the line. |
-| Any other | Needs a win within the limit left: a VCF (`VCFDFS`), else a VCT (`VCTDFPNS`, the case's `threat_limit`). The solver's line is checked in the same way. |
+| The path's next move | Followed along the path. |
+| Any other | Needs a win within the limit left: a VCF (`VCFDFS`), else a VCT (`VCTDFPNS`, the case's `threat_limit`). The solver's path is checked in the same way. |
 
-- A line that ends without a five (two fours, a four on a forbidden point)
+- A path that ends without a five (two fours, a four on a forbidden point)
   is finished in the same way.
 - `limit` counts the attacker's moves before the five. `vct_auto` cases
-  have none (`AUTO_LIMIT`): off the line, they look for a VCT with
+  have none (`AUTO_LIMIT`): off the path, they look for a VCT with
   `vct_auto` itself, within 1M nodes each.
 - In `vcf` modes every attack must also be a four, and only VCFs are
   searched.
@@ -265,9 +265,9 @@ cargo run --release --example verify_line -- benches/cases/*.txt
 - Cost: every case outside `heavy` passes, most within a second.
   The slowest are `vct_game_white_l14_1` (2.4M nodes, 400k solves, 18 s)
   and `vct_game_white_l11_1` (104k nodes, 11 s). The `heavy` cases with
-  a line pass too, within 50 s each.
-- Its tests (`cargo test --release --example verify_line`, also run by
-  `cargo test`) check that expected lines pass and that corrupted ones
+  a path pass too, within 50 s each.
+- Its tests (`cargo test --release --example verify_path`, also run by
+  `cargo test`) check that expected paths pass and that corrupted ones
   fail.
 
 <a id="section-5"></a>
@@ -284,4 +284,4 @@ cargo run --release --example verify_line -- benches/cases/*.txt
 | Keep a result to compare with later | `--save PATH`, later `--baseline PATH` |
 | Run the positions from games | `cargo bench --bench solvers -- --tag game --all` ([§4.1](#section-4-1)) |
 | Add a position | A new `benches/cases/NAME.txt` ([§4](#section-4)) |
-| Check that a new `expect` line is a mate | `cargo run --release --example verify_line -- CASE.txt` ([§4.2](#section-4-2)) |
+| Check that a new `expect` line is a mate | `cargo run --release --example verify_path -- CASE.txt` ([§4.2](#section-4-2)) |
