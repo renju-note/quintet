@@ -18,11 +18,18 @@ pub const AUTO_LIMIT: u8 = u8::MAX;
 /// On the benchmark (07) at [`AUTO_LIMIT`], 2 is the cheapest on most
 /// positions; 3 is far cheaper on some (`vct_game_black_l07_3`: 1.6k nodes
 /// against 47k) and the only one that finds `vct_fukumi`; 1 is the only
-/// one that finds `vct_game_black_l08_2` within 5M nodes.
-pub const AUTO_THREAT_LIMITS: [u8; 3] = [2, 3, 1];
+/// one that finds `vct_game_black_l08_2` within 5M nodes, and 4 the only
+/// one that finds `vct_quiet_attack`.
+pub const AUTO_THREAT_LIMITS: [u8; 4] = [2, 3, 1, 4];
 
-/// The nodes each `threat_limit` gets in the first round. Every round
-/// doubles it.
+/// How many [`AUTO_FIRST_SLICE`]s each of [`AUTO_THREAT_LIMITS`] gets per
+/// round: most for 2, which proves most positions, and least for 4, which
+/// few positions need.
+pub const AUTO_SLICE_SHARES: [u64; 4] = [6, 4, 2, 1];
+
+/// The unit of the first round's slices: `threat_limit`
+/// `AUTO_THREAT_LIMITS[i]` gets `AUTO_SLICE_SHARES[i]` of them. Every round
+/// doubles the slices.
 pub const AUTO_FIRST_SLICE: u64 = 1_000;
 
 /// Searching with only a node budget.
@@ -31,10 +38,11 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
     /// `threat_limit` to choose: only `budget` bounds the work.
     ///
     /// Searches at [`AUTO_LIMIT`] under each of [`AUTO_THREAT_LIMITS`] in
-    /// turn, a slice of the budget each, the slice doubling every round from
-    /// [`AUTO_FIRST_SLICE`]. The first proof wins. A search that ran out of
-    /// its slice goes on in the next round from what the tables kept, so the
-    /// rounds lose little to starting over. One that finished without a
+    /// turn, a slice of the budget each ([`AUTO_SLICE_SHARES`] of
+    /// [`AUTO_FIRST_SLICE`]), the slices doubling every round. The first
+    /// proof wins. A search that ran out of its slice goes on in the next
+    /// round from what the tables kept, so the rounds lose little to
+    /// starting over. One that finished without a
     /// proof is not asked again.
     ///
     /// `Disproven` means no VCT under any of [`AUTO_THREAT_LIMITS`], of any
@@ -113,7 +121,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
                     return None;
                 }
                 let mut state = VCTState::from_board(board, attacker, AUTO_LIMIT, threat_limit);
-                let mut part = budget.slice(slice);
+                let mut part = budget.slice(slice.saturating_mul(AUTO_SLICE_SHARES[i]));
                 let proven = self.search(&mut state, &mut part);
                 budget.absorb(&part);
                 if proven {
