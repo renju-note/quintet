@@ -84,14 +84,24 @@ The triple `(Direction, i, j)` is an `Index`:
   the line.
 - `Index::max_j()` is the last position on the line. Diagonals get shorter
   towards the corners, so it varies by line.
+- Public: the fields, `Index::new` and `to_point`, with `Point::to_index`.
+  The moves along the line are crate-private.
 
 <a id="section-2"></a>
 
 ## 2. `Line`: one line as bitmasks
 
 ```rust
-pub struct Line { blacks: u16, whites: u16, pub size: u8 }
+pub struct Line { blacks: u16, whites: u16, size: u8 }
 ```
+
+From outside the crate a `Line` is a read-only view of the board along one
+line: `Board::line(d, i)`, `line_on(p, d)`, `lines()` and `lines_on(p)` give
+them, and a line answers `size()`, `stone(j)`, `stones(r)` (the cells, as an
+iterator), `stone_mask(r)` (the same as a bitmask, bit `j` for cell `j`),
+`segment(j)` and `segments()`. Everything below that changes a line or works
+on its masks is crate-private.
+
 
 - `blacks` / `whites`: bit `j` is set when position `j` holds a stone of
   that colour.

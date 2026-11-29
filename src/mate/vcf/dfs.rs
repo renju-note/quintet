@@ -231,8 +231,8 @@ fn attack_zone(board: &Board, attack: Point, attacker: Player) -> Area {
         };
         let j = idx.j as u32;
         let cells = (1u32 << (idx.max_j() as u32 + 1)) - 1;
-        let mine = line.stones(attacker).0 as u32;
-        let theirs = line.stones(attacker.opponent()).0 as u32;
+        let mine = line.stone_mask(attacker) as u32;
+        let theirs = line.stone_mask(attacker.opponent()) as u32;
         // Bit `s` of each is the window of cells `s..s + 5`: on the line
         // and free of the defender's stones, holding one of the attacker's,
         // and holding `attack`.
