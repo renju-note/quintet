@@ -261,9 +261,10 @@ let limits = SolveLimits::new(0).with_max_nodes(1_000_000);   // the 0 is ignore
 let result = solve(SolveMode::VCTAUTO, &board, Player::Black, limits);
 ```
 
-- It searches with no limit on the length, under the `threat_limit`s 2, 3
-  and 1 (`AUTO_THREAT_LIMITS`) in turn, a slice of the budget each, the
-  slice doubling every round.
+- It searches with no limit on the length, under the `threat_limit`s 2, 3,
+  1 and 4 (`AUTO_THREAT_LIMITS`) in turn, a slice of the budget each, 6, 4,
+  2 and 1 thousand nodes (`AUTO_SLICE_SHARES`) in the first round, the
+  slices doubling every round.
 - `Proven`: a VCT, often longer than the shortest. A longer one is often
   cheaper to prove. `solve_path` with `shortest` reports the shortest under
   the same `threat_limit`, for several times the nodes

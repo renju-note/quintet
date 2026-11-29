@@ -612,8 +612,8 @@ solve_auto:
     advance_generation                       # once, for every round
     slice = AUTO_FIRST_SLICE (1000)
     loop:
-        for t in AUTO_THREAT_LIMITS (2, 3, 1), unless t is disproven:
-            part = budget.slice(slice)
+        for t, share in AUTO_THREAT_LIMITS (2, 3, 1, 4), AUTO_SLICE_SHARES (6, 4, 2, 1), unless t is disproven:
+            part = budget.slice(slice * share)
             search(VCTState(board, attacker, AUTO_LIMIT (255), t), part)
             budget.absorb(part)
             proven              -> extract (prove_auto: first_move), done
@@ -636,6 +636,10 @@ solve_auto:
   - `vct_game_black_l05_2`: 17k under 2, 785k under 1.
   - `vct_fukumi` has a VCT under 3 only. `vct_game_black_l08_2` is found
     under 1, while 2 alone does not finish within 5M nodes.
+    `vct_quiet_attack` is found under 4 only.
+- **Unequal slices.** 2 proves most positions, so it gets the largest
+  share; 4 is needed by few, so it gets the smallest (see the tuning
+  below).
 - **Rounds lose little.** A slice that runs out leaves its finished
   subtrees in the tables, and the next round goes on from them.
   - The `threat_limit` is in every key ([§2](#section-2)), so the rounds under one never
@@ -649,16 +653,46 @@ solve_auto:
     `AUTO_THREAT_LIMITS`.
   - `None`, budget exhausted: unknown.
 
-On the benchmark cases but `heavy`, 5M nodes each (99 positions). A
-`_short` case is the same position as its proven case, so it has a longer
-mate and is proven here.
+On the benchmark cases tagged `vct` but `heavy`, 5M nodes each (105
+positions). A `_short` case is the same position as its proven case, so it
+has a longer mate and is proven here.
 
 | | |
 | --- | --- |
-| Proven | 97: all but `vct_small_but_long` and `vct_game_white_l15_1_short` |
-| Nodes, against `vct_dfpns` at the case's own `limit` and `threat_limit` (60 positions proven by both) | median 1.02 times, total 1.85 times |
-| Nodes, against `limit` 255 under `threat_limit` 2 alone (95 proven by both) | median 1.39 times, total 1.27 times; 2 more proven |
-| Line, against the case's own `limit` | 2.9 attacks longer on average; the same on 16 of 60 |
+| Proven | 103: all but `vct_small_but_long` and `vct_game_white_l15_1_short` |
+| Nodes, against `vct_dfpns` at the case's own `limit` and `threat_limit` (61 positions proven by both) | median 1.00 times, total 1.88 times |
+| Nodes, against `limit` 255 under `threat_limit` 2 alone (96 proven by both) | median 1.00 times, total 1.29 times; 7 more proven |
+| Line, against the case's own `limit` | 2.1 attacks longer on average; the same on 15 of 61 |
+
+#### Tuning the schedule
+
+Measured on the same 105 positions, 5M nodes each, against the schedule
+before: 2, 3, 1 with equal slices from 1000 nodes, doubling. Nodes are
+compared on the 101 positions both prove.
+
+| Schedule | Proven | Nodes against the one before: median, total |
+| --- | --- | --- |
+| 2, 3, 1, equal slices (before) | 101 | 1.00, 1.00 |
+| Another order: 2, 1, 3 / 3, 2, 1 / 1, 2, 3 | 101 | 1.00, 1.02 / 1.08, 1.14 / 1.02, 1.10 |
+| Without 1: 2, 3 | 99 (loses `vct_game_black_l08_2`) | 0.98, 0.76 |
+| First slice 250 / 500 / 2000 / 4000 / 10000 | 101 | 1.00, 0.99 to 1.18 |
+| Growth 1.5 / 3 / 4 | 101 | 1.00, 1.11 / 1.10 / 0.97 |
+| Shares 2, 2, 1 / 3, 2, 1 | 101 | 0.99, 0.88 / 1.00, 0.87 |
+| 2, 3, 1, 4, equal slices | 103 | 1.19, 1.32 |
+| 2, 3, 1, 4, shares 4, 4, 2, 1 / 6, 4, 2, 1 / 9, 6, 3, 1 | 103 | 1.00, 0.96 / 1.00, 0.93 / 1.00, 1.03 |
+
+- 4 proves `vct_quiet_attack` (and its `_short`), which no other
+  `threat_limit` proves within 5M nodes.
+- Shares 6, 4, 2, 1 (`AUTO_SLICE_SHARES`) is the cheapest schedule that
+  keeps 4. Its neighbours cost little more, so it is not a sharp optimum.
+- The cost moves to the positions only 1 proves: `vct_game_black_l08_2`
+  takes 780k nodes against 349k, as 1 gets 2 shares in 13.
+- Dropping a `threat_limit` once a larger one is disproven: no position
+  here finishes a disproof within 5M nodes, so it would change nothing.
+  The trees are not nested either, so a disproof under 3 does not
+  strictly imply one under 2 (#180).
+- A larger next slice for a `threat_limit` whose root proof number fell:
+  not tried.
 
 #### The shortest mate (`solve_path` with `shortest`)
 
@@ -667,18 +701,18 @@ was proven under, and bisects between 0 and `AUTO_LIMIT` for the smallest
 limit with a proof, on the same budget ([03 §2](03-solver-api.en.md#section-2)).
 
 On the benchmark cases tagged `vct` but `heavy`, 5M nodes each (105
-positions, 101 proven):
+positions, 103 proven):
 
 | | Plain | `shortest` |
 | --- | --- | --- |
-| Attacks, total | 931 | 712 |
-| Line, against the case's own `limit` (60 positions) | 2.05 attacks longer on average; the same on 18 | the same on 53; fewer on 6, more on 1 |
-| Nodes, against plain | | median 4.2 times, total 2.8 times, up to 89 times |
+| Attacks, total | 947 | 716 |
+| Line, against the case's own `limit` (61 positions) | 2.1 attacks longer on average; the same on 15 | the same on 51; fewer on 9, more on 1 |
+| Nodes, against plain | | median 4.2 times, total 2.7 times, up to 94 times |
 
 - Fewer or more than the case's `limit`: the mate was proven under
   another `threat_limit` than the case's. `vct_game_black_l08_2` is
   proven under 1, where its shortest is 10 against 8 under the case's 2.
-- On 6 positions `shortest` reports more attacks than the plain line
+- On 5 positions `shortest` reports more attacks than the plain line
   (`vct_fukumi`: 7 against 5). The plain line shows one branch of a
   deeper mate: its 5 attacks do not hold against every defence. 7 is the
   case's known shortest.

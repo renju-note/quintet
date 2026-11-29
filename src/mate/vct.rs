@@ -46,7 +46,7 @@ mod state;
 mod threshold;
 mod tree;
 
-pub use auto::{AUTO_FIRST_SLICE, AUTO_LIMIT, AUTO_THREAT_LIMITS};
+pub use auto::{AUTO_FIRST_SLICE, AUTO_LIMIT, AUTO_SLICE_SHARES, AUTO_THREAT_LIMITS};
 pub use proof::PnDn;
 pub use report::{MoveStatus, RootMove, RootReport};
 pub use solver::VCTSolver;
