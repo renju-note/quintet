@@ -697,6 +697,55 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn test_straight_four_ends_are_not_overline() -> Result<(), String> {
+        // F8-I8 is a straight four: E8 and J8 each make exactly five.
+        let grid = "
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . o o o o . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+        "
+        .parse::<Grid>()?;
+        assert_eq!(forbidden(&grid, Point(4, 7)), None);
+        assert_eq!(forbidden(&grid, Point(9, 7)), None);
+
+        // With D8 and K8 taken, E8 and J8 connect six instead: overlines.
+        let grid = "
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . o . o o o o . o . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+         . . . . . . . . . . . . . . .
+        "
+        .parse::<Grid>()?;
+        assert_eq!(forbidden(&grid, Point(4, 7)), Some(Overline));
+        assert_eq!(forbidden(&grid, Point(9, 7)), Some(Overline));
+
+        Ok(())
+    }
+
     /// The masks say what the rows themselves say, on random boards, at
     /// every point and for either player.
     #[test]
