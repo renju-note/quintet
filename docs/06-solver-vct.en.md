@@ -612,8 +612,8 @@ solve_auto:
     advance_generation                       # once, for every round
     slice = AUTO_FIRST_SLICE (1000)
     loop:
-        for t in AUTO_THREAT_LIMITS (2, 3, 1), unless t is disproven:
-            part = budget.slice(slice)
+        for t, share in AUTO_THREAT_LIMITS (2, 3, 1, 4), AUTO_SLICE_SHARES (6, 4, 2, 1), unless t is disproven:
+            part = budget.slice(slice * share)
             search(VCTState(board, attacker, AUTO_LIMIT (255), t), part)
             budget.absorb(part)
             proven              -> extract (prove_auto: first_move), done
@@ -636,6 +636,10 @@ solve_auto:
   - `vct_game_black_l05_2`: 17k under 2, 785k under 1.
   - `vct_fukumi` has a VCT under 3 only. `vct_game_black_l08_2` is found
     under 1, while 2 alone does not finish within 5M nodes.
+    `vct_quiet_attack` is found under 4 only.
+- **Unequal slices.** 2 proves most positions, so it gets the largest
+  share; 4 is needed by few, so it gets the smallest (see the tuning
+  below).
 - **Rounds lose little.** A slice that runs out leaves its finished
   subtrees in the tables, and the next round goes on from them.
   - The `threat_limit` is in every key ([§2](#section-2)), so the rounds under one never

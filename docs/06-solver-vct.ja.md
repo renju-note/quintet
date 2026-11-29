@@ -487,8 +487,8 @@ solve_auto:
     advance_generation                       # once, for every round
     slice = AUTO_FIRST_SLICE (1000)
     loop:
-        for t in AUTO_THREAT_LIMITS (2, 3, 1), unless t is disproven:
-            part = budget.slice(slice)
+        for t, share in AUTO_THREAT_LIMITS (2, 3, 1, 4), AUTO_SLICE_SHARES (6, 4, 2, 1), unless t is disproven:
+            part = budget.slice(slice * share)
             search(VCTState(board, attacker, AUTO_LIMIT (255), t), part)
             budget.absorb(part)
             proven              -> extract (prove_auto: first_move), done
@@ -511,6 +511,8 @@ solve_auto:
   - `vct_game_black_l05_2`: 2 では 17k、1 では 785k。
   - `vct_fukumi` は 3 でしか詰まない。
   - `vct_game_black_l08_2` は 1 で見つかり、2 だけでは 5M ノードで終わらない。
+  - `vct_quiet_attack` は 4 でしか見つからない。
+- 割り当ては均等にしない。多くの局面を証明する 2 に最も多く、必要な局面が少ない 4 に最も少なく割り当てる（下の調整を参照）。
 
 #### 回を分けても損は小さい
 

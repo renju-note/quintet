@@ -221,8 +221,8 @@ let limits = SolveLimits::new(0).with_max_nodes(1_000_000);   // 0 は無視さ�
 let result = solve(SolveMode::VCTAUTO, &board, Player::Black, limits);
 ```
 
-- 手順の長さに上限を付けない。`threat_limit` 2、3、1（`AUTO_THREAT_LIMITS`）の順に探索する。
-- 各 `threat_limit` にはその回の予算の一部を割り当て、割り当ては回ごとに倍にする。
+- 手順の長さに上限を付けない。`threat_limit` 2、3、1、4（`AUTO_THREAT_LIMITS`）の順に探索する。
+- 各 `threat_limit` にはその回の予算の一部を割り当てる。最初の回は 6、4、2、1 千ノード（`AUTO_SLICE_SHARES`）で、割り当ては回ごとに倍にする。
 - 結果の意味は次のとおり。
   - `Proven`: 追い詰め。最短より長いことが多い。長い詰みのほうが証明が安いことが多いため。`shortest` を指定した `solve_path` は、同じ `threat_limit` での最短を返す。ノード数は数倍になる（[06 §5](06-solver-vct.ja.md#section-5)）。
   - `Disproven`: 試したどの `threat_limit` でも、手数にかかわらず追い詰めはない。「N 手以内にはない」という意味ではない。
