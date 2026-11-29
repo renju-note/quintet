@@ -18,3 +18,8 @@ wasm-bindgen = "0.2"
 [[bench]]
 name = "solvers"
 harness = false
+
+# Its tests run with `cargo test`: they check it on the benchmark's cases.
+[[example]]
+name = "verify_path"
+test = true
