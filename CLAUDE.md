@@ -73,10 +73,11 @@ slower and some cases time out.
   unknown; `Proof`, the answer without the line), and `path.rs` reshapes
   a proven path for a reader (`solve_path`, `PathOptions`: shortest,
   without redundant fours). `solver.rs` is the
-  `Solver` trait every solver implements (`search_path` / `clear` /
-  `advance_generation` / `memo_len`, with `solve` and `prove` provided on
-  top), `game.rs`/`state.rs`/`mate.rs` are
-  shared search-state types, and `memo.rs` is the generational memo the
+  `Solver` trait every solver implements (`clear` / `advance_generation` /
+  `memo_len`, with `solve` and `prove` provided on top; sealed: the state
+  type and `search_path` are in the crate-private `sealed::Search`),
+  `game.rs`/`state.rs` are the crate-private search-state types, `mate.rs`
+  the result, and `memo.rs` is the generational memo the
   solvers keep between searches.
   - `vcf/` — Victory by Continuous Fours (DFS and IDDFS). Each solver's
     `search` is the raw recursion; `Solver::solve` wraps it in a generation.
@@ -135,6 +136,12 @@ slower and some cases time out.
   and the wasm function signatures are a public API consumed by JS. Do not
   renumber or change them without a matching consumer change.
 - Point encoding (`Point -> u8`) is also part of the public API.
+- The public Rust API is the board (`board`: `Board`, `Point`, rows,
+  forbidden moves, `Shape`, `Area`, read-only `Line`/`Segment`) and the
+  solvers (`mate`: `solve`/`prove`, the kept solvers and their states,
+  `RootReport`, `ProofTree`). Everything else is `pub(crate)`: `src/lib.rs`
+  warns on `unreachable_pub`, and `feature/` is a private module. Making
+  an item public is a decision about the API, not a convenience.
 - Performance matters: this is a search engine. Prefer bit operations and
   fixed-size arrays over allocation in hot paths; avoid `clone()` of boards
   and states in the search loop.

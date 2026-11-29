@@ -221,8 +221,8 @@ let limits = SolveLimits::new(0).with_max_nodes(1_000_000);   // 0 は無視さ�
 let result = solve(SolveMode::VCTAUTO, &board, Player::Black, limits);
 ```
 
-- 手順の長さに上限を付けない。`threat_limit` 2、3、1、4（`AUTO_THREAT_LIMITS`）の順に探索する。
-- 各 `threat_limit` にはその回の予算の一部を割り当てる。最初の回は 6、4、2、1 千ノード（`AUTO_SLICE_SHARES`）で、割り当ては回ごとに倍にする。
+- `AUTO_LIMIT` で探すので、手順の長さには事実上上限がない。`threat_limit` 2、3、1、4 の順に探索する。
+- 各 `threat_limit` にはその回の予算の一部を割り当てる。最初の回は 6、4、2、1 千ノードで、割り当ては回ごとに倍にする。
 - 結果の意味は次のとおり。
   - `Proven`: 追い詰め。最短より長いことが多い。長い詰みのほうが証明が安いことが多いため。`shortest` を指定した `solve_path` は、同じ `threat_limit` での最短を返す。ノード数は数倍になる（[06 §5](06-solver-vct.ja.md#section-5)）。
   - `Disproven`: 試したどの `threat_limit` でも、手数にかかわらず追い詰めはない。「N 手以内にはない」という意味ではない。
@@ -260,7 +260,7 @@ budget.absorb(&part);                        // その一部が使った分を�
 
 ## 4. ソルバーを保持する: `Solver` トレイト
 
-`solve` はソルバーを毎回捨てる。探索で埋めた表も一緒に消える。関連する問いを何度も投げる呼び出し側（対局エンジン、変化をたどる解析画面など）は、ソルバーを 1 つ持ち続けるほうがよい。必要な部品はすべて公開されている。
+`solve` はソルバーを毎回捨てる。探索で埋めた表も一緒に消える。関連する問いを何度も投げる呼び出し側（対局エンジン、変化をたどる解析画面など）は、ソルバーを 1 つ持ち続けるほうがよい。
 
 ```rust
 use quintet::mate::{DFPNSVCTSolver, NodeBudget, Outcome, Solver, VCTState, DEFAULT_DEFENDER_VCF_DEPTH};
@@ -277,14 +277,12 @@ for board in candidates {
 }
 ```
 
-すべてのソルバーは `Solver`（`mate/solver.rs`）を実装する。
+すべてのソルバーは `Solver`（`mate/solver.rs`）を実装する。実装するのはこのクレートだけである。状態の型と探索そのものは、外から見えない親トレイト（sealed）にある。
 
 ```rust
-pub trait Solver {
-    type State: State;
+pub trait Solver {   // : sealed::Search, which gives Self::State
     fn solve(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Outcome<Mate>;
     fn prove(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Outcome<Proof>;
-    fn search_path(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Option<Mate>;
     fn clear(&mut self);
     fn advance_generation(&mut self);
     fn memo_len(&self) -> usize;
@@ -304,8 +302,8 @@ pub trait Solver {
 
 持ち越すのはソルバーのほうである。
 
-- `solve` と `prove` は、1 回だけの `solve` と同じく [§6](#section-6) の局面に探索せず答え、それから世代を進めて探索する。呼ぶ側が使うのはこの 2 つ。
-- `search_path` は `solve` の裏の探索で、ソルバーが実装するもの。探索の要る局面を前提にし、世代は進めない。
+- `solve` と `prove` は、1 回だけの `solve` と同じく [§6](#section-6) の局面に探索せず答え、それから世代を進めて探索する。
+- 追い詰めのソルバーには `VCTSolver::search(&mut state, budget) -> bool` もある。事前の検査も世代の更新もしない、探索だけの呼び出しである。受け方の手番の root（`VCTState::defending`）はこれで問う（下の「ほかに問えること」）。
 - `prove` が効くのは持ち越したソルバーである（[§2](#section-2)）。
 
 <details>
@@ -327,7 +325,7 @@ pub trait Solver {
   - 1 局面を limit 1〜6 で順に問うと、6 回別々に探索する場合の約 5 分の 1 で済む（`test_decisions_carry_between_limits`）。
 - **別の局面どうしはあまり共有しない。** 残り limit がキーに入るため。同じ盤面に 2 つの根から到達しても、根からの距離が違えば別エントリになる。
 - `clear()` はすべて忘れる。必須ではない。まっさらなソルバーを渡したいとき、メモリを返したいときに使う。
-- `advance_generation()` は `solve` と `prove` が最初に呼ぶ。ソルバーの低レベルの `search` / `extract` を自分で呼ぶ場合だけ必要になる（[04 §4](04-solver-framework.ja.md#section-4)）。
+- `advance_generation()` は `solve` と `prove` が最初に呼ぶ。`VCTSolver::search` を自分で呼ぶ場合だけ必要になる（[04 §4](04-solver-framework.ja.md#section-4)）。
 
 </details>
 
@@ -374,7 +372,7 @@ pub enum End { Fours(Point, Point), Forbidden(Point), Unknown }
 | 黒にすでに `Overlined` がある | `Disproven` |
 | 攻め方にすでに `Four` がある | `Proven(Mate { end: Unknown, path: [p] })`。`p` で五になる。 |
 
-検査は `mate::trivial_result(board, attacker)` としても公開している。要るのは、ソルバーの低レベルの探索（`search_path`、`VCTSolver::search`）を自分で呼ぶ場合だけ。
+検査は `mate::trivial_result(board, attacker)` としても公開している。要るのは、`VCTSolver::search` を自分で呼ぶ場合だけ。
 
 <a id="section-7"></a>
 

@@ -10,12 +10,12 @@ pub struct Mate {
 }
 
 impl Mate {
-    pub fn new(end: End, path: Vec<Point>) -> Self {
+    pub(crate) fn new(end: End, path: Vec<Point>) -> Self {
         Self { end, path }
     }
 
     /// The line with `m` played before it.
-    pub fn prepend(mut self, m: Point) -> Self {
+    pub(crate) fn prepend(mut self, m: Point) -> Self {
         self.path.insert(0, m);
         self
     }

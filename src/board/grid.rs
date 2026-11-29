@@ -13,13 +13,13 @@ const DIAGONAL_LINE_COUNT: u8 = (SIZE - DIAGONAL_LINE_SKIP) * 2 - 1; // 21
 /// How many lines are stored: every horizontal and vertical line, and the
 /// diagonals long
 /// enough to hold a five.
-pub const LINE_COUNT: usize = (SIZE as usize + DIAGONAL_LINE_COUNT as usize) * 2;
+pub(crate) const LINE_COUNT: usize = (SIZE as usize + DIAGONAL_LINE_COUNT as usize) * 2;
 
 type OrthogonalLines = [Line; SIZE as usize];
 type DiagonalLines = [Line; DIAGONAL_LINE_COUNT as usize];
 
 #[derive(Debug, Eq, PartialEq, Clone)]
-pub struct Grid {
+pub(crate) struct Grid {
     vlines: OrthogonalLines,
     hlines: OrthogonalLines,
     alines: DiagonalLines,
@@ -27,7 +27,7 @@ pub struct Grid {
 }
 
 impl Grid {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             vlines: orthogonal_lines(),
             hlines: orthogonal_lines(),
@@ -36,7 +36,7 @@ impl Grid {
         }
     }
 
-    pub fn from_moves(moves: &Points) -> Self {
+    pub(crate) fn from_moves(moves: &Points) -> Self {
         let mut grid = Self::new();
         let mut player = Black;
         for &m in moves.0.iter() {
@@ -46,7 +46,7 @@ impl Grid {
         grid
     }
 
-    pub fn from_stones(blacks: &Points, whites: &Points) -> Self {
+    pub(crate) fn from_stones(blacks: &Points, whites: &Points) -> Self {
         let mut grid = Self::new();
         for &p in blacks.0.iter() {
             grid.put(Black, p);
@@ -57,27 +57,27 @@ impl Grid {
         grid
     }
 
-    pub fn put(&mut self, player: Player, p: Point) {
+    pub(crate) fn put(&mut self, player: Player, p: Point) {
         self.update_lines_on(p, |line, j| line.put(player, j));
     }
 
-    pub fn remove(&mut self, p: Point) {
+    pub(crate) fn remove(&mut self, p: Point) {
         self.update_lines_on(p, |line, j| line.remove(j));
     }
 
-    pub fn stone(&self, p: Point) -> Option<Player> {
+    pub(crate) fn stone(&self, p: Point) -> Option<Player> {
         let vidx = p.to_index(Vertical);
         self.vlines[vidx.i as usize].stone(vidx.j)
     }
 
-    pub fn stones(&self, player: Player) -> impl Iterator<Item = Point> + '_ {
+    pub(crate) fn stones(&self, player: Player) -> impl Iterator<Item = Point> + '_ {
         self.vlines.iter().enumerate().flat_map(move |(i, l)| {
             l.stones(player)
                 .map(move |j| Index::new(Vertical, i as u8, j).to_point())
         })
     }
 
-    pub fn neighbors(
+    pub(crate) fn neighbors(
         &self,
         p: Point,
         distance: u8,
@@ -96,7 +96,7 @@ impl Grid {
         .filter(move |&p| !only_empty || self.stone(p).is_none())
     }
 
-    pub fn empty_points(&self) -> impl Iterator<Item = Point> + '_ {
+    pub(crate) fn empty_points(&self) -> impl Iterator<Item = Point> + '_ {
         self.vlines.iter().enumerate().flat_map(move |(i, l)| {
             l.empty_cells()
                 .map(move |j| Index::new(Vertical, i as u8, j).to_point())
@@ -105,7 +105,7 @@ impl Grid {
 
     /// The `i`-th line in direction `d`, or `None` for the diagonals shorter
     /// than five, which are not stored.
-    pub fn line(&self, d: Direction, i: u8) -> Option<&Line> {
+    pub(crate) fn line(&self, d: Direction, i: u8) -> Option<&Line> {
         let index = Index::new(d, i, 0);
         Self::line_idx(index).map(|k| match d {
             Vertical => &self.vlines[k],
@@ -118,7 +118,7 @@ impl Grid {
     /// The position of the line `(d, i)` in [`Self::lines`]: a single index
     /// for it, below [`LINE_COUNT`]. `None` for the diagonals shorter than
     /// five, which are not stored.
-    pub fn line_key(d: Direction, i: u8) -> Option<usize> {
+    pub(crate) fn line_key(d: Direction, i: u8) -> Option<usize> {
         let k = Self::line_idx(Index::new(d, i, 0))?;
         let (r, n) = (SIZE as usize, DIAGONAL_LINE_COUNT as usize);
         Some(match d {
@@ -130,7 +130,7 @@ impl Grid {
     }
 
     /// The inverse of [`Self::line_key`].
-    pub fn line_from_key(k: usize) -> (Direction, u8) {
+    pub(crate) fn line_from_key(k: usize) -> (Direction, u8) {
         let (r, n) = (SIZE as usize, DIAGONAL_LINE_COUNT as usize);
         if k < r {
             (Vertical, k as u8)
@@ -145,12 +145,12 @@ impl Grid {
 
     /// The line through `p` in direction `d`. `p` itself is at cell
     /// `p.to_index(d).j` of it.
-    pub fn line_on(&self, p: Point, d: Direction) -> Option<&Line> {
+    pub(crate) fn line_on(&self, p: Point, d: Direction) -> Option<&Line> {
         self.line(d, p.to_index(d).i)
     }
 
     /// Every stored line, as `(direction, i, line)`.
-    pub fn lines(&self) -> impl Iterator<Item = (Direction, u8, &Line)> {
+    pub(crate) fn lines(&self) -> impl Iterator<Item = (Direction, u8, &Line)> {
         let viter = self
             .vlines
             .iter()
@@ -179,7 +179,7 @@ impl Grid {
     }
 
     /// The (at most four) stored lines through `p`.
-    pub fn lines_on(&self, p: Point) -> impl Iterator<Item = (Direction, u8, &Line)> {
+    pub(crate) fn lines_on(&self, p: Point) -> impl Iterator<Item = (Direction, u8, &Line)> {
         let vidx = p.to_index(Vertical);
         let viter = Self::line_idx(vidx)
             .map(|i| (Vertical, vidx.i, &self.vlines[i]))
@@ -203,7 +203,7 @@ impl Grid {
         viter.chain(hiter).chain(aiter).chain(diter)
     }
 
-    pub fn rows(&self, r: Player, k: RowKind) -> impl Iterator<Item = Row> + '_ {
+    pub(crate) fn rows(&self, r: Player, k: RowKind) -> impl Iterator<Item = Row> + '_ {
         self.lines()
             .filter(move |(_, _, l)| l.score_bound(r) > k.stones())
             .flat_map(move |(d, i, l)| {
@@ -218,7 +218,12 @@ impl Grid {
     /// fours: White's `xxxx.x` has two segments scoring 4 with the same eye,
     /// which makes six. To count the points that complete a five, use
     /// [`Self::four_eyes_on`].
-    pub fn rows_on(&self, p: Point, r: Player, k: RowKind) -> impl Iterator<Item = Row> + '_ {
+    pub(crate) fn rows_on(
+        &self,
+        p: Point,
+        r: Player,
+        k: RowKind,
+    ) -> impl Iterator<Item = Row> + '_ {
         self.lines_on(p)
             .filter(move |(_, _, l)| l.score_bound(r) > k.stones())
             .flat_map(move |(d, i, l)| {
@@ -229,7 +234,12 @@ impl Grid {
 
     /// Per line through `p`, [`Line::row_starts_on`] for `p`'s cell: where
     /// the rows of [`Self::rows_on`] start, without building them.
-    pub fn row_starts_on(&self, p: Point, r: Player, k: RowKind) -> impl Iterator<Item = u16> + '_ {
+    pub(crate) fn row_starts_on(
+        &self,
+        p: Point,
+        r: Player,
+        k: RowKind,
+    ) -> impl Iterator<Item = u16> + '_ {
         self.lines_on(p)
             .filter(move |(_, _, l)| l.score_bound(r) > k.stones())
             .map(move |(d, _, l)| l.row_starts_on(p.to_index(d).j, r, k))
@@ -247,7 +257,7 @@ impl Grid {
     /// rows come, as the rows start: were the later row's eye before the
     /// earlier one's, both would be empty cells of the earlier row, which
     /// then would have two and be no four.
-    pub fn four_eyes_on(&self, p: Point, r: Player) -> impl Iterator<Item = Point> + '_ {
+    pub(crate) fn four_eyes_on(&self, p: Point, r: Player) -> impl Iterator<Item = Point> + '_ {
         self.lines_on(p)
             .filter(move |(_, _, l)| l.score_bound(r) > Four.stones())
             .flat_map(move |(d, i, l)| {
@@ -257,7 +267,7 @@ impl Grid {
             })
     }
 
-    pub fn to_pretty_string(&self) -> String {
+    pub(crate) fn to_pretty_string(&self) -> String {
         let mut result = String::new();
         for (i, l) in self.hlines.iter().enumerate().rev() {
             result.push_str(&format!("{: >2}{}\n", i + 1, l));

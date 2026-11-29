@@ -146,11 +146,12 @@ pub enum SolveMode {
     VCTDFPNS,
     /// df-pn with only the node budget: `limit` and `threat_limit` are
     /// ignored ([`DFPNSVCTSolver::solve_auto`]). `Disproven` means no VCT
-    /// under any of [`AUTO_THREAT_LIMITS`], of any length.
+    /// under any of the `threat_limit`s it tries (2, 3, 1 and 4), of any
+    /// length.
     VCTAUTO,
 }
 
-pub use SolveMode::*;
+pub(super) use SolveMode::*;
 
 // The numeric codes are the wasm/JS boundary representation of a mode (see
 // `src/wasm.rs`) and are public API: do not renumber them.

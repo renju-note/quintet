@@ -1,5 +1,7 @@
+#![warn(unreachable_pub)]
+
 pub mod board;
-pub mod feature;
+mod feature;
 pub mod mate;
 pub mod wasm;
 

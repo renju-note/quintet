@@ -10,8 +10,13 @@ use super::state::State;
 /// A solver owns memos that outlive one question, so it is asked as
 /// `solve(&mut self, state, budget)` rather than as a function: the tables it
 /// fills are most of its value and are meant to be kept. Each solver has its
-/// own [`State`] — the game plus whatever the search needs on top of it —
-/// which is `Self::State`.
+/// own state, the question it is asked, which is `Self::State`:
+/// [`VCFState`] for the VCF solvers, [`VCTState`] for the VCT one.
+///
+/// Only this crate implements it.
+///
+/// [`VCFState`]: crate::mate::VCFState
+/// [`VCTState`]: crate::mate::VCTState
 ///
 /// [`solve`](Self::solve) is the whole of one question: it opens a new
 /// generation in every memo and then runs the solver's own search. The two
@@ -25,10 +30,7 @@ use super::state::State;
 /// [`DFSSolver`]: crate::mate::DFSSolver
 /// [`IDDFSSolver`]: crate::mate::IDDFSSolver
 /// [`VCTSolver`]: crate::mate::VCTSolver
-pub trait Solver {
-    /// The state this solver searches over.
-    type State: State;
-
+pub trait Solver: sealed::Search {
     /// Answers one question: does the attacker in `state` have a mate within
     /// `state.limit()`? And if so, by which line.
     ///
@@ -63,11 +65,6 @@ pub trait Solver {
         self.solve(state, budget).to_proof()
     }
 
-    /// The search behind [`Self::solve`], on a board that needs a search,
-    /// in the generation the caller has opened. `None` means either "no
-    /// mate" or "gave up", told apart by `budget.is_exhausted()`.
-    fn search_path(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Option<Mate>;
-
     /// Forgets everything remembered from earlier searches.
     ///
     /// Nothing requires this: every memo is keyed by the position, the turn,
@@ -80,11 +77,32 @@ pub trait Solver {
     /// Opens a new generation in every memo the solver keeps, which is how a
     /// reused solver's memory stays bounded (see `Memo::advance_generation`
     /// in `memo.rs`).
-    /// [`Self::solve`] does it; a caller driving a solver's `search` by hand
-    /// does it itself, once per question.
+    /// [`Self::solve`] does it; a caller driving [`VCTSolver::search`] by
+    /// hand does it itself, once per question.
+    ///
+    /// [`VCTSolver::search`]: crate::mate::VCTSolver::search
     fn advance_generation(&mut self);
 
     /// How many entries the solver's memos hold between them, for a caller
     /// sizing a carry capacity.
     fn memo_len(&self) -> usize;
+}
+
+/// The half of a solver that only this crate implements: the state it
+/// searches over and the search itself. [`Solver`] builds on it, so no
+/// solver is implemented outside the crate.
+pub(crate) mod sealed {
+    use super::*;
+
+    pub trait Search {
+        /// The state this solver searches over.
+        type State: State;
+
+        /// The search behind [`Solver::solve`], on a board that needs a
+        /// search, in the generation the caller has opened. `None` means
+        /// either "no mate" or "gave up", told apart by
+        /// `budget.is_exhausted()`.
+        fn search_path(&mut self, state: &mut Self::State, budget: &mut NodeBudget)
+        -> Option<Mate>;
+    }
 }

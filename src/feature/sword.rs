@@ -19,7 +19,7 @@ use crate::board::*;
 /// `Board::rows(r, Sword)` / `rows_on(p, r, Sword)` would, in
 /// the same order, so a search reading either explores the same tree.
 #[derive(Clone)]
-pub struct SwordMap {
+pub(crate) struct SwordMap {
     /// Black's and White's, in that order.
     players: [Swords; 2],
     /// Lines changed since the last [`Self::sync`].
@@ -37,7 +37,7 @@ struct Swords {
 
 impl SwordMap {
     /// A map that knows nothing yet: every line is stale.
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let empty = Swords {
             starts: [0; LINE_COUNT],
             lines: 0,
@@ -49,30 +49,34 @@ impl SwordMap {
     }
 
     /// Notes that a stone was put on or taken off `p`.
-    pub fn mark_stale(&mut self, p: Point) {
+    pub(crate) fn mark_stale(&mut self, p: Point) {
         self.stale.mark(p);
     }
 
-    pub fn is_synced(&self) -> bool {
+    pub(crate) fn is_synced(&self) -> bool {
         self.stale.is_empty()
     }
 
     /// A map in sync with `board`.
-    pub fn from_board(board: &Board) -> Self {
+    pub(crate) fn from_board(board: &Board) -> Self {
         let mut result = Self::new();
         result.sync(board);
         result
     }
 
     /// Recomputes the stale lines from `board`.
-    pub fn sync(&mut self, board: &Board) {
+    pub(crate) fn sync(&mut self, board: &Board) {
         for k in self.stale.take() {
             self.update(k as usize, board);
         }
     }
 
     /// `r`'s swords. The map must be in sync with `board`.
-    pub fn swords<'a>(&'a self, board: &'a Board, r: Player) -> impl Iterator<Item = Row> + 'a {
+    pub(crate) fn swords<'a>(
+        &'a self,
+        board: &'a Board,
+        r: Player,
+    ) -> impl Iterator<Item = Row> + 'a {
         debug_assert!(self.is_synced());
         let swords = &self.players[r.index()];
         Bits(swords.lines).flat_map(move |k| {
@@ -83,7 +87,7 @@ impl SwordMap {
 
     /// `r`'s swords with `p` in their window. The map must be in sync with
     /// `board`.
-    pub fn swords_on<'a>(
+    pub(crate) fn swords_on<'a>(
         &'a self,
         board: &'a Board,
         p: Point,

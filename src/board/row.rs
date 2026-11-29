@@ -16,7 +16,7 @@ pub struct Row {
 impl Row {
     /// `r`'s row of kind `k` at `segment`, whose cells start at
     /// `start`.
-    pub fn new(start: Index, r: Player, k: RowKind, segment: Segment) -> Self {
+    pub(crate) fn new(start: Index, r: Player, k: RowKind, segment: Segment) -> Self {
         let stones = segment.stone_bits(r);
         Self {
             start,
@@ -61,8 +61,7 @@ pub enum RowKind {
     /// One five point can carry two such rows: White's `xxxx.x` has two
     /// segments scoring 4 with the same eye, as a straight four has two with
     /// different eyes. To tell a four from two, count distinct eyes
-    /// ([`Line::row_eyes`](super::Line::row_eyes),
-    /// [`Board::four_eyes_on`](super::Board::four_eyes_on)), not rows.
+    /// ([`Board::four_eyes_on`](super::Board::four_eyes_on)), not rows.
     Four,
     /// A segment scoring 5.
     Five,
@@ -75,12 +74,12 @@ pub enum RowKind {
     Overlined,
 }
 
-pub use RowKind::*;
+pub(super) use RowKind::*;
 
 impl RowKind {
     /// How many own stones each segment of the row has.
     #[inline]
-    pub fn stones(&self) -> u8 {
+    pub(crate) fn stones(&self) -> u8 {
         match self {
             Two => 2,
             Three | Sword => 3,
@@ -90,14 +89,17 @@ impl RowKind {
     }
 
     /// Whether the row needs the segment before `cur` as well, the
-    /// `prev` of [`Self::matches`].
-    pub fn spans_two(&self) -> bool {
+    /// `prev` of `matches`.
+    pub(crate) fn spans_two(&self) -> bool {
         !matches!(self, Sword | Four | Five)
     }
 
     /// Whether `r` has this row at segment `cur`; `prev` is the segment
     /// starting one cell before it on the same line, if it is looked at.
-    pub fn matches(&self, r: Player, prev: Option<Segment>, cur: Segment) -> bool {
+    /// The plain definition the line's bit-parallel row masks are tested
+    /// against.
+    #[cfg(test)]
+    pub(crate) fn matches(&self, r: Player, prev: Option<Segment>, cur: Segment) -> bool {
         let n = self.stones();
         match self {
             Sword | Four | Five => cur.score(r) == n as i8,
@@ -119,7 +121,7 @@ impl RowKind {
     /// The cells of the (later) segment that can be the row's eyes, as
     /// a bitmask: all five, but only the four shared ones for the open
     /// rows, whose fifth cell is an open end.
-    pub fn eye_cells(&self) -> u8 {
+    pub(crate) fn eye_cells(&self) -> u8 {
         match self {
             Two | Three | Straight => 0b01111,
             _ => 0b11111,

@@ -1,7 +1,7 @@
 use super::player::*;
 use super::point::*;
 
-pub fn from_stones(blacks: &Points, whites: &Points) -> u64 {
+pub(super) fn from_stones(blacks: &Points, whites: &Points) -> u64 {
     let mut result = empty();
     for p in blacks.0.iter() {
         result = apply_move(result, Black, *p)
@@ -12,24 +12,24 @@ pub fn from_stones(blacks: &Points, whites: &Points) -> u64 {
     result
 }
 
-pub fn empty() -> u64 {
+pub(super) fn empty() -> u64 {
     EMPTY_CODE
 }
 
-pub fn apply_move(current: u64, player: Player, p: Point) -> u64 {
+pub(crate) fn apply_move(current: u64, player: Player, p: Point) -> u64 {
     let idx = 2 * (u8::from(p) as usize) + player.index();
     let code = CODE_TABLE[idx];
     current ^ code
 }
 
-pub fn apply_limit(current: u64, limit: u8) -> u64 {
+pub(crate) fn apply_limit(current: u64, limit: u8) -> u64 {
     current ^ LIMIT_TABLE[limit as usize]
 }
 
 /// Mixes in whose turn it is. Not a property of the board: a pass changes
 /// the turn and nothing else, and the same stones can be reached with either
 /// side to move.
-pub fn apply_turn(current: u64, turn: Player) -> u64 {
+pub(crate) fn apply_turn(current: u64, turn: Player) -> u64 {
     current ^ TURN_TABLE[turn.index()]
 }
 
@@ -37,7 +37,7 @@ pub fn apply_turn(current: u64, turn: Player) -> u64 {
 /// property of the board, so a memo shared between searches with different
 /// attackers has to carry it: "no mate within this limit" is an answer about
 /// one of the two.
-pub fn apply_attacker(current: u64, attacker: Player) -> u64 {
+pub(crate) fn apply_attacker(current: u64, attacker: Player) -> u64 {
     current ^ ATTACKER_TABLE[attacker.index()]
 }
 
@@ -45,7 +45,7 @@ pub fn apply_attacker(current: u64, attacker: Player) -> u64 {
 /// decides whether a move is a threat may look. Also not a property of the
 /// board: the same position is a different question under another
 /// `threat_limit`, as other moves count as threats.
-pub fn apply_threat_limit(current: u64, threat_limit: u8) -> u64 {
+pub(crate) fn apply_threat_limit(current: u64, threat_limit: u8) -> u64 {
     current ^ THREAT_LIMIT_TABLE[threat_limit as usize]
 }
 

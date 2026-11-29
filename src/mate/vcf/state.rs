@@ -13,14 +13,14 @@ pub struct VCFState {
 }
 
 impl VCFState {
-    pub fn new(game: Game, limit: u8) -> Self {
+    pub(crate) fn new(game: Game, limit: u8) -> Self {
         let swords = SwordMap::from_board(game.board());
         Self::with_swords(game, limit, swords)
     }
 
     /// A state whose `swords` are already known, for a caller that keeps
     /// its own map of `game`'s board. `swords` need not be in sync yet.
-    pub fn with_swords(game: Game, limit: u8, swords: SwordMap) -> Self {
+    pub(crate) fn with_swords(game: Game, limit: u8, swords: SwordMap) -> Self {
         Self {
             attacker: game.turn,
             game,
@@ -34,7 +34,7 @@ impl VCFState {
         Self::new(game, limit)
     }
 
-    pub fn forced_move_pair(&mut self, forced_move: Point) -> Option<(Point, Point)> {
+    pub(crate) fn forced_move_pair(&mut self, forced_move: Point) -> Option<(Point, Point)> {
         let turn = self.game.turn;
         self.sync_swords();
         self.swords
@@ -46,7 +46,7 @@ impl VCFState {
             })
     }
 
-    pub fn neighbor_move_pairs(&mut self) -> Vec<(Point, Point)> {
+    pub(crate) fn neighbor_move_pairs(&mut self) -> Vec<(Point, Point)> {
         let mut result = vec![];
         if let Some(second_last_move) = self.game.second_last_move() {
             let turn = self.game.turn;
@@ -59,7 +59,7 @@ impl VCFState {
         result
     }
 
-    pub fn move_pairs(&mut self) -> Vec<(Point, Point)> {
+    pub(crate) fn move_pairs(&mut self) -> Vec<(Point, Point)> {
         let mut result = Vec::with_capacity(16);
         let turn = self.game.turn;
         self.sync_swords();

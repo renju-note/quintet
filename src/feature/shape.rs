@@ -3,33 +3,30 @@ use crate::board::Player::*;
 use crate::board::RowKind::*;
 use crate::board::*;
 
-// `Shape` now lives in `board`; this is its old path.
-pub use crate::board::Shape;
-
 /// A point's [`Shape`]s for one player, one per direction.
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
-pub struct Shapes([Shape; 4]);
+pub(crate) struct Shapes([Shape; 4]);
 
 impl Shapes {
     /// The shape made along `d`.
-    pub fn along(&self, d: Direction) -> Shape {
+    pub(crate) fn along(&self, d: Direction) -> Shape {
         self.0[d as usize]
     }
 
     /// How many directions make a shape of the same [`Shape::rank`] as
     /// `s`: `count(Shape::Four)` counts fours of every kind.
-    pub fn count(&self, s: Shape) -> u8 {
+    pub(crate) fn count(&self, s: Shape) -> u8 {
         self.0.iter().filter(|x| x.rank() == s.rank()).count() as u8
     }
 
     /// The ranks of the four directions summed ([`Shape::rank`]).
-    pub fn total(&self) -> u8 {
+    pub(crate) fn total(&self) -> u8 {
         self.0.iter().map(|s| s.rank()).sum()
     }
 
     /// The shape of the highest rank made along any direction (of those of
     /// one rank, the strongest).
-    pub fn best(&self) -> Shape {
+    pub(crate) fn best(&self) -> Shape {
         self.0
             .iter()
             .copied()
@@ -38,12 +35,12 @@ impl Shapes {
     }
 
     /// How many directions make a shape of at least the rank of `s`.
-    pub fn count_at_least(&self, s: Shape) -> u8 {
+    pub(crate) fn count_at_least(&self, s: Shape) -> u8 {
         self.0.iter().filter(|x| x.rank() >= s.rank()).count() as u8
     }
 
     /// The shapes with direction `d` left out.
-    pub fn except(&self, d: Direction) -> Self {
+    pub(crate) fn except(&self, d: Direction) -> Self {
         let mut result = *self;
         result.0[d as usize] = Shape::Nothing;
         result
@@ -55,7 +52,7 @@ impl Shapes {
     /// [`Shape::Overline`] at all, and a three here may be no real three
     /// because its straight-four point is itself forbidden (see
     /// `board/forbidden.rs`).
-    pub fn looks_forbidden(&self) -> bool {
+    pub(crate) fn looks_forbidden(&self) -> bool {
         self.count(Shape::Five) == 0
             && (self.count(Shape::Four) >= 2 || self.count(Shape::Three) >= 2)
     }
@@ -69,7 +66,7 @@ impl Shapes {
 /// [`Self::mark_stale`] notes the lines through a move, and [`Self::sync`]
 /// recomputes them before the next read.
 #[derive(Clone)]
-pub struct ShapeMap {
+pub(crate) struct ShapeMap {
     /// Black's and White's, in that order, by point code (`u8::from`).
     shapes: [[Shapes; POINT_COUNT]; 2],
     /// Lines changed since the last [`Self::sync`].
@@ -78,7 +75,7 @@ pub struct ShapeMap {
 
 impl ShapeMap {
     /// A map that knows nothing yet: every line is stale.
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             shapes: [[Shapes::default(); POINT_COUNT]; 2],
             stale: StaleLines::all(),
@@ -86,23 +83,23 @@ impl ShapeMap {
     }
 
     /// A map in sync with `board`.
-    pub fn from_board(board: &Board) -> Self {
+    pub(crate) fn from_board(board: &Board) -> Self {
         let mut result = Self::new();
         result.sync(board);
         result
     }
 
     /// Notes that a stone was put on or taken off `p`.
-    pub fn mark_stale(&mut self, p: Point) {
+    pub(crate) fn mark_stale(&mut self, p: Point) {
         self.stale.mark(p);
     }
 
-    pub fn is_synced(&self) -> bool {
+    pub(crate) fn is_synced(&self) -> bool {
         self.stale.is_empty()
     }
 
     /// Recomputes the stale lines from `board`.
-    pub fn sync(&mut self, board: &Board) {
+    pub(crate) fn sync(&mut self, board: &Board) {
         for k in self.stale.take() {
             self.update(k as usize, board);
         }
@@ -110,7 +107,7 @@ impl ShapeMap {
 
     /// What `r` would make at `p`. The map must be in sync with the board;
     /// an occupied point makes nothing.
-    pub fn get(&self, p: Point, r: Player) -> Shapes {
+    pub(crate) fn get(&self, p: Point, r: Player) -> Shapes {
         debug_assert!(self.is_synced());
         self.shapes[r.index()][u8::from(p) as usize]
     }
@@ -123,7 +120,7 @@ impl ShapeMap {
     /// cannot become a straight four there, which also means it may be no
     /// real three. (Black's four is never counted: its eye makes a five.)
     /// The map must be in sync with `board`.
-    pub fn forbidden_eyes(&self, board: &Board, p: Point, r: Player) -> (u8, u8) {
+    pub(crate) fn forbidden_eyes(&self, board: &Board, p: Point, r: Player) -> (u8, u8) {
         debug_assert!(self.is_synced());
         let shapes = self.get(p, r);
         let count = |made: Shape, k: RowKind| {

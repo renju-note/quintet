@@ -10,6 +10,7 @@ use crate::mate::memo::{Memo, ZobristBuildHasher};
 use crate::mate::outcome::{Outcome, Proof};
 use crate::mate::solve::trivial_result;
 use crate::mate::solver::Solver;
+use crate::mate::solver::sealed::Search;
 use crate::mate::state::State;
 use lru::LruCache;
 use std::marker::PhantomData;
@@ -114,7 +115,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
     }
 }
 
-impl<P: ThresholdPolicy> Solver for VCTSolver<P> {
+impl<P: ThresholdPolicy> Search for VCTSolver<P> {
     type State = VCTState;
 
     /// Searches for a VCT: see [`Solver::solve`].
@@ -140,10 +141,12 @@ impl<P: ThresholdPolicy> Solver for VCTSolver<P> {
             None
         }
     }
+}
 
+impl<P: ThresholdPolicy> Solver for VCTSolver<P> {
     /// [`Solver::solve`] without recovering the line: once the root is
-    /// proven, only its first move is read off the tables
-    /// ([`Self::first_move`]), the first step of what `solve` walks.
+    /// proven, only its first move is read off the tables, the first step of
+    /// what `solve` walks.
     fn prove(&mut self, state: &mut VCTState, budget: &mut NodeBudget) -> Outcome<Proof> {
         if let Some(outcome) = trivial_result(state.game().board(), state.attacker()) {
             return outcome.to_proof();
@@ -171,8 +174,8 @@ impl<P: ThresholdPolicy> Solver for VCTSolver<P> {
         self.defender_vcf.clear();
     }
 
-    /// A caller driving [`Self::search`] or [`Self::extract`] by hand does
-    /// this itself, once per question.
+    /// A caller driving [`Self::search`] by hand does this itself, once per
+    /// question.
     fn advance_generation(&mut self) {
         self.attacker_table.advance_generation();
         self.defender_table.advance_generation();

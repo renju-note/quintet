@@ -6,13 +6,10 @@
 //! a caller that asks many related questions can keep one solver — and the
 //! tables it has filled — alive across them. They fit together like this:
 //!
-//! - [`Game`] is a board plus the moves played on it; a move may be `None`,
-//!   a pass, which is how "would the opponent have a mate if I did nothing"
-//!   is asked.
-//! - A [`State`] is a `Game` plus what a search needs on top of it: whose
-//!   side the search is for, the remaining limit, and for VCT the shape
-//!   map. [`VCFState`] and [`VCTState`] are the two. A state also knows its
-//!   [`Key`], what every memo is keyed by.
+//! - A state is the question: a board, the attacker, the remaining limit,
+//!   and for VCT the `threat_limit`. [`VCFState::from_board`] and
+//!   [`VCTState::from_board`] make one with the attacker to move;
+//!   [`VCTState::defending`] makes one with the defender to move.
 //! - A [`Solver`] searches a state for a [`Mate`]. [`DFSSolver`] and
 //!   [`IDDFSSolver`] search for VCFs, [`VCTSolver`] for VCTs, and the VCT
 //!   solver has the VCF ones inside it, for telling threats apart from
@@ -45,7 +42,7 @@ mod vcf;
 mod vct;
 
 pub use budget::NodeBudget;
-pub use game::{End, Event, Game};
+pub use game::End;
 pub use mate::Mate;
 pub use outcome::{Outcome, Proof};
 pub use path::{PathOptions, solve_path};
@@ -55,10 +52,8 @@ pub use solve::{
     trivial_result,
 };
 pub use solver::Solver;
-pub use state::{Key, State};
 pub use vcf::{DFSSolver, IDDFSSolver, VCFState};
 pub use vct::{
-    AUTO_FIRST_SLICE, AUTO_LIMIT, AUTO_SLICE_SHARES, AUTO_THREAT_LIMITS, DFPNSThreshold,
-    DFPNSVCTSolver, DFSThreshold, DFSVCTSolver, MoveStatus, PNSThreshold, PNSVCTSolver, PnDn,
-    ProofTree, RootMove, RootReport, ThresholdPolicy, VCTSolver, VCTState,
+    AUTO_LIMIT, DFPNSThreshold, DFPNSVCTSolver, DFSThreshold, DFSVCTSolver, MoveStatus,
+    PNSThreshold, PNSVCTSolver, ProofTree, RootMove, RootReport, VCTSolver, VCTState,
 };

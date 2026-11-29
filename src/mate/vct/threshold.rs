@@ -64,7 +64,7 @@ IEICE TRANSACTIONS on Information and Systems 85.10 (2002): 1645-1653.
 
 /// Df-pn thresholds: stay in the best child as long as it remains the best
 /// (bounded by the second-best child, with a margin: see
-/// [`Self::past_second`]), and never exceed the parent's budget.
+/// `past_second`), and never exceed the parent's budget.
 pub struct DFPNSThreshold;
 
 impl ThresholdPolicy for DFPNSThreshold {

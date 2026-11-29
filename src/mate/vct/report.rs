@@ -28,31 +28,31 @@ use crate::board::Point;
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RootReport {
     /// Whether the attacker was to move at the root.
-    pub attacking: bool,
+    pub(crate) attacking: bool,
     /// The root's numbers when the search ended: `pn == 0` proven, `dn == 0`
     /// disproven, anything else open.
-    pub root: PnDn,
+    pub(crate) root: PnDn,
     /// The nodes the search used, as its budget counts them.
-    pub nodes: u64,
+    pub(crate) nodes: u64,
     /// The root's moves, in the order the search generated them. Empty when
     /// the root was decided without them: the attacker has a VCF, the
     /// defender has made a five or has a VCF, there is nothing to try, or the
     /// limit is spent.
-    pub moves: Vec<RootMove>,
+    pub(crate) moves: Vec<RootMove>,
 }
 
 /// One of the root's moves in a [`RootReport`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RootMove {
-    pub point: Point,
+    pub(crate) point: Point,
     /// The number the search starts the move from while it knows nothing
     /// of it: a proof number for an attack, a disproof number for a
     /// defence. Smaller is tried first.
-    pub estimate: u32,
-    pub status: MoveStatus,
+    pub(crate) estimate: u32,
+    pub(crate) status: MoveStatus,
     /// The nodes the search spent under this move, its nested VCF searches
     /// included. 0 for a move it took from the tables or never searched.
-    pub nodes: u64,
+    pub(crate) nodes: u64,
 }
 
 impl RootMove {
@@ -78,8 +78,8 @@ impl RootMove {
 /// Where the attacker's VCT stood after one of the root's moves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MoveStatus {
-    /// Never searched, and nothing in the tables: only its
-    /// [`RootMove::estimate`] is known.
+    /// Never searched, and nothing in the tables: only the estimate the
+    /// search would start it from is known.
     Unexpanded,
     /// Searched, or in the tables, without an answer.
     Open { pn: u32, dn: u32 },

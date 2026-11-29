@@ -3,13 +3,13 @@ use super::player::*;
 use super::point::*;
 use super::row::*;
 
-pub fn forbidden_points(g: &Grid) -> Vec<(ForbiddenKind, Point)> {
+pub(super) fn forbidden_points(g: &Grid) -> Vec<(ForbiddenKind, Point)> {
     g.empty_points()
         .filter_map(|p| forbidden_strict(g, p).map(|k| (k, p)))
         .collect()
 }
 
-pub fn forbidden_strict(g: &Grid, p: Point) -> Option<ForbiddenKind> {
+pub(super) fn forbidden_strict(g: &Grid, p: Point) -> Option<ForbiddenKind> {
     if g.stone(p).is_some() {
         return None;
     }
@@ -19,7 +19,7 @@ pub fn forbidden_strict(g: &Grid, p: Point) -> Option<ForbiddenKind> {
     forbidden(g, p)
 }
 
-pub fn forbidden(g: &Grid, p: Point) -> Option<ForbiddenKind> {
+pub(super) fn forbidden(g: &Grid, p: Point) -> Option<ForbiddenKind> {
     // Each line through `p` is read once, for all three kinds of rows.
     let mut overlinings = [0; 4];
     let mut swords = [0; 4];
@@ -48,7 +48,7 @@ pub enum ForbiddenKind {
     Overline,
 }
 
-pub use ForbiddenKind::*;
+pub(super) use ForbiddenKind::*;
 
 /// The functions below take, per line through `p`, where Black's rows of
 /// one kind through `p` start ([`Grid::row_starts_on`]).

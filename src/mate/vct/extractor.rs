@@ -20,13 +20,21 @@ use crate::mate::vct::proof::PnDn;
 /// did not write it again. Such a node is searched again, which puts its
 /// children back.
 impl<P: ThresholdPolicy> VCTSolver<P> {
-    pub fn extract(&mut self, state: &mut VCTState, budget: &mut NodeBudget) -> Option<Mate> {
+    pub(crate) fn extract(
+        &mut self,
+        state: &mut VCTState,
+        budget: &mut NodeBudget,
+    ) -> Option<Mate> {
         self.extract_attacks(state, budget)
     }
 
     /// The first move of the line [`Self::extract`] would recover, without
     /// the rest: `state` is a proven root, the attacker to move.
-    pub fn first_move(&mut self, state: &mut VCTState, budget: &mut NodeBudget) -> Option<Point> {
+    pub(crate) fn first_move(
+        &mut self,
+        state: &mut VCTState,
+        budget: &mut NodeBudget,
+    ) -> Option<Point> {
         match self.root_proof(state, budget)? {
             AttackProof::Attack(attack) => Some(attack),
             AttackProof::Vcf(mate) => mate.path.first().copied(),

@@ -46,12 +46,12 @@ mod state;
 mod threshold;
 mod tree;
 
-pub use auto::{AUTO_FIRST_SLICE, AUTO_LIMIT, AUTO_SLICE_SHARES, AUTO_THREAT_LIMITS};
-pub use proof::PnDn;
+pub use auto::AUTO_LIMIT;
 pub use report::{MoveStatus, RootMove, RootReport};
 pub use solver::VCTSolver;
 pub use state::VCTState;
-pub use threshold::{DFPNSThreshold, DFSThreshold, PNSThreshold, ThresholdPolicy};
+pub(super) use threshold::ThresholdPolicy;
+pub use threshold::{DFPNSThreshold, DFSThreshold, PNSThreshold};
 pub use tree::ProofTree;
 
 pub type DFSVCTSolver = VCTSolver<DFSThreshold>;

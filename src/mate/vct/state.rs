@@ -23,7 +23,7 @@ pub struct VCTState {
 }
 
 impl VCTState {
-    pub fn new(game: Game, limit: u8, threat_limit: u8) -> Self {
+    pub(crate) fn new(game: Game, limit: u8, threat_limit: u8) -> Self {
         let swords = SwordMap::from_board(game.board());
         let shapes = ShapeMap::from_board(game.board());
         Self {
@@ -67,14 +67,14 @@ impl VCTState {
         self.threat_limit
     }
 
-    pub fn vcf_state(&mut self, max_limit: u8) -> VCFState {
+    pub(crate) fn vcf_state(&mut self, max_limit: u8) -> VCFState {
         let limit = self.limit.min(max_limit);
         // Two plies per attack.
         let game = self.game.fork(2 * limit as usize);
         VCFState::with_swords(game, limit, self.synced_swords())
     }
 
-    pub fn threat_state(&mut self, max_limit: u8) -> VCFState {
+    pub(crate) fn threat_state(&mut self, max_limit: u8) -> VCFState {
         let swords = self.synced_swords();
         let limit = if self.attacking() {
             self.limit - 1
@@ -99,7 +99,7 @@ impl VCTState {
     /// The key the child after `next_move` would have, without building it.
     /// Must stay in step with [`State::key`]. `next_move` must be an empty
     /// point: the stone is XORed into the board's hash, not played.
-    pub fn next_key(&mut self, next_move: Option<Point>) -> Key {
+    pub(crate) fn next_key(&mut self, next_move: Option<Point>) -> Key {
         let limit = self.limit;
         let next_limit = if !self.attacking() { limit - 1 } else { limit };
         let attacker = self.attacker;
@@ -121,23 +121,26 @@ impl VCTState {
     /// stone of the other colour also at `p`. No real position has that, so
     /// the key tells apart two moves that lead to the same position, which
     /// `next_key` does not.
-    pub fn move_key(&mut self, p: Point) -> u64 {
+    pub(crate) fn move_key(&mut self, p: Point) -> u64 {
         let next = self.next_key(Some(p)).hash();
         apply_move(next, self.game.turn.opponent(), p)
     }
 
-    pub fn sorted_attacks(&mut self, only: Option<Vec<Point>>) -> Vec<Point> {
+    #[cfg(test)]
+    pub(crate) fn sorted_attacks(&mut self, only: Option<Vec<Point>>) -> Vec<Point> {
         self.sorted_attacks_in(only, None).0
     }
 
     /// [`Self::sorted_attacks`], but with `zone` given (the zone of the
-    /// attacker's failed VCF search) the points that may be threats
-    /// ([`Self::may_threaten`]) instead of those making a two: a quiet move
+    /// attacker's failed VCF search) the points that may be threats instead
+    /// of those making a two: for a VCF to appear, the stone has to be in the
+    /// zone or in a segment already holding two of the attacker's stones
+    /// ([`Shape::Sword`] or more along some line). A quiet move
     /// with no two of its own can still make a VCF whose fours fill its
     /// line. Also returns how many points make a two, the moves
     /// [`Self::sorted_attacks`] would give, as the width that seeds the
     /// proof numbers.
-    pub fn sorted_attacks_in(
+    pub(crate) fn sorted_attacks_in(
         &mut self,
         only: Option<Vec<Point>>,
         zone: Option<&Area>,
@@ -173,27 +176,9 @@ impl VCTState {
         (self.sort_by_priority(points), twos)
     }
 
-    /// Whether the attacker's move to `p` may be a threat, given that the
-    /// attacker has no VCF now and `zone` is the zone of the search that
-    /// showed it ([`DFSSolver::search_zone`](crate::mate::DFSSolver::search_zone)).
-    /// For a VCF to appear, the stone has to be in the zone or in a segment
-    /// already holding two of the attacker's stones ([`Shape::Sword`] or
-    /// more along some line), which the zone leaves out. The attacker must
-    /// be to move.
-    pub fn may_threaten(&mut self, p: Point, zone: &Area) -> bool {
-        debug_assert!(self.attacking());
-        self.shapes.sync(self.game.board());
-        zone.contains(p)
-            || self
-                .shapes
-                .get(p, self.attacker)
-                .count_at_least(Shape::Sword)
-                > 0
-    }
-
     /// The defender's candidate moves `points`, best first
     /// ([`Self::priority`]).
-    pub fn sorted_defences(&mut self, points: Vec<Point>) -> Vec<Point> {
+    pub(crate) fn sorted_defences(&mut self, points: Vec<Point>) -> Vec<Point> {
         self.sort_by_priority(points)
     }
 
@@ -258,12 +243,12 @@ impl VCTState {
     /// any line. Read from the shapes as of the last
     /// [`Self::sorted_attacks`] or [`Self::sorted_defences`] of this
     /// position.
-    pub fn best_shape(&self, p: Point) -> Shape {
+    pub(crate) fn best_shape(&self, p: Point) -> Shape {
         debug_assert!(self.shapes.is_synced());
         self.shapes.get(p, self.game.turn).best()
     }
 
-    pub fn empty_points(&self) -> Vec<Point> {
+    pub(crate) fn empty_points(&self) -> Vec<Point> {
         self.game().board().empty_points().collect()
     }
 

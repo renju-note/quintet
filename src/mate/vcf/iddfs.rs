@@ -4,6 +4,7 @@ use crate::board::Area;
 use crate::mate::budget::NodeBudget;
 use crate::mate::mate::*;
 use crate::mate::solver::Solver;
+use crate::mate::solver::sealed::Search;
 use crate::mate::state::State;
 
 /// Iterative-deepening VCF search: a [`DFSSolver`] run at each of `limits`
@@ -39,13 +40,13 @@ impl IDDFSSolver {
     /// [`Solver::solve`] it opens no generation: the VCT solver calls it many
     /// times within one question, and the outermost caller decides where one
     /// question ends and the next begins.
-    pub fn search(&mut self, state: &mut VCFState, budget: &mut NodeBudget) -> Option<Mate> {
+    pub(crate) fn search(&mut self, state: &mut VCFState, budget: &mut NodeBudget) -> Option<Mate> {
         self.search_zone(state, budget, &mut Area::new())
     }
 
     /// [`Self::search`], also adding to `zone` what
     /// [`DFSSolver::search_zone`] does at each limit.
-    pub fn search_zone(
+    pub(crate) fn search_zone(
         &mut self,
         state: &mut VCFState,
         budget: &mut NodeBudget,
@@ -68,13 +69,15 @@ impl IDDFSSolver {
     }
 }
 
-impl Solver for IDDFSSolver {
+impl Search for IDDFSSolver {
     type State = VCFState;
 
     fn search_path(&mut self, state: &mut VCFState, budget: &mut NodeBudget) -> Option<Mate> {
         self.search(state, budget)
     }
+}
 
+impl Solver for IDDFSSolver {
     fn clear(&mut self) {
         self.solver.clear();
     }

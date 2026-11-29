@@ -261,10 +261,10 @@ let limits = SolveLimits::new(0).with_max_nodes(1_000_000);   // the 0 is ignore
 let result = solve(SolveMode::VCTAUTO, &board, Player::Black, limits);
 ```
 
-- It searches with no limit on the length, under the `threat_limit`s 2, 3,
-  1 and 4 (`AUTO_THREAT_LIMITS`) in turn, a slice of the budget each, 6, 4,
-  2 and 1 thousand nodes (`AUTO_SLICE_SHARES`) in the first round, the
-  slices doubling every round.
+- It searches at `AUTO_LIMIT` (no limit on the length, in practice) under
+  the `threat_limit`s 2, 3, 1 and 4 in turn, a slice of the budget each,
+  6, 4, 2 and 1 thousand nodes in the first round, the slices doubling
+  every round.
 - `Proven`: a VCT, often longer than the shortest. A longer one is often
   cheaper to prove. `solve_path` with `shortest` reports the shortest under
   the same `threat_limit`, for several times the nodes
@@ -318,7 +318,7 @@ Two guarantees make a budget safe:
 
 `solve` throws its solver away, with the tables the search filled. A caller
 asking many related questions (a game engine, an analysis view walking a
-variation) should keep one solver. All the pieces are public:
+variation) should keep one solver:
 
 ```rust
 use quintet::mate::{DFPNSVCTSolver, NodeBudget, Outcome, Solver, VCTState, DEFAULT_DEFENDER_VCF_DEPTH};
@@ -335,14 +335,14 @@ for board in candidates {
 }
 ```
 
-Every solver implements `Solver` (`mate/solver.rs`):
+Every solver implements `Solver` (`mate/solver.rs`). Only the crate
+implements it: the state type and the search itself sit in a sealed
+supertrait.
 
 ```rust
-pub trait Solver {
-    type State: State;
+pub trait Solver {   // : sealed::Search, which gives Self::State
     fn solve(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Outcome<Mate>;
     fn prove(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Outcome<Proof>;
-    fn search_path(&mut self, state: &mut Self::State, budget: &mut NodeBudget) -> Option<Mate>;
     fn clear(&mut self);
     fn advance_generation(&mut self);
     fn memo_len(&self) -> usize;
@@ -361,9 +361,11 @@ threat_limit)`. The solver is what carries over.
 
 - `solve` and `prove` answer the positions of [§6](#section-6) without
   searching, as the one-shot `solve` does, then open a generation and
-  search. They are what a caller uses.
-- `search_path` is the search behind `solve`, for a solver to implement:
-  it assumes a position that needs a search and opens no generation.
+  search.
+- A VCT solver also has `VCTSolver::search(&mut state, budget) -> bool`:
+  the search alone, with no check first and no generation opened. It is
+  how a root with the defender to move (`VCTState::defending`) is asked;
+  see *Other questions* below.
 - A kept solver is where `prove` pays: see [§2](#section-2).
 
 <details>
@@ -401,7 +403,7 @@ What reuse gives:
 - `clear()` forgets everything. Never required: use it to hand a solver on
   with a clean slate, or to give memory back.
 - `advance_generation()` is what `solve` and `prove` call first. Only a caller driving
-  a solver's lower-level `search` / `extract` by hand needs it ([04 §4](04-solver-framework.en.md#section-4)).
+  `VCTSolver::search` by hand needs it ([04 §4](04-solver-framework.en.md#section-4)).
 
 </details>
 
@@ -482,8 +484,7 @@ board.)
 | The attacker already has a `Four` | `Proven(Mate { end: Unknown, path: [p] })`: `p` makes five |
 
 The check is public too, `mate::trivial_result(board, attacker)`. Only a
-caller driving a solver's lower-level search by hand (`search_path`,
-`VCTSolver::search`) needs it.
+caller driving `VCTSolver::search` by hand needs it.
 
 <a id="section-7"></a>
 

@@ -7,9 +7,9 @@ use std::fmt;
 
 /// How many entries a table carries into a new search before it starts
 /// dropping what older searches left behind. See [`Memo`].
-pub const DEFAULT_CARRY_CAPACITY: usize = 1 << 16;
+pub(super) const DEFAULT_CARRY_CAPACITY: usize = 1 << 16;
 
-pub const INF: u32 = u32::MAX;
+pub(super) const INF: u32 = u32::MAX;
 
 /// Transposition table of proof numbers, in two halves.
 ///
@@ -30,7 +30,7 @@ pub const INF: u32 = u32::MAX;
 /// The `threat_limit` is in the key's position ([`VCTState`]'s `State::key`),
 /// so nothing is carried from one `threat_limit` to another: under each,
 /// other moves count as threats and the tree is another one.
-pub struct ProofTable {
+pub(super) struct ProofTable {
     estimates: Memo<PnDn>,
     decided: Memo<Decided>,
     /// `transfer_from` for a `threat_limit` below it: what the
@@ -39,7 +39,7 @@ pub struct ProofTable {
 }
 
 impl ProofTable {
-    pub fn with_carry_capacity(carry_capacity: usize, transfer_floor: u8) -> Self {
+    pub(super) fn with_carry_capacity(carry_capacity: usize, transfer_floor: u8) -> Self {
         Self {
             estimates: Memo::new(carry_capacity),
             decided: Memo::new(carry_capacity),
@@ -53,27 +53,31 @@ impl ProofTable {
         threat_limit.max(self.transfer_floor)
     }
 
-    pub fn clear(&mut self) {
+    pub(super) fn clear(&mut self) {
         self.estimates.clear();
         self.decided.clear();
     }
 
     /// See [`Memo::advance_generation`]: once per search, not per node.
-    pub fn advance_generation(&mut self) {
+    pub(super) fn advance_generation(&mut self) {
         self.estimates.advance_generation();
         self.decided.advance_generation();
     }
 
-    pub fn len(&self) -> usize {
+    pub(super) fn len(&self) -> usize {
         self.estimates.len() + self.decided.len()
     }
 
-    pub fn insert(&mut self, state: &VCTState, node: PnDn) {
+    pub(super) fn insert(&mut self, state: &VCTState, node: PnDn) {
         let transfer_from = self.transfer_from(state.threat_limit());
         self.record(state.key(), node, transfer_from);
     }
 
-    pub fn lookup_next(&self, state: &mut VCTState, next_move: Option<Point>) -> Option<PnDn> {
+    pub(super) fn lookup_next(
+        &self,
+        state: &mut VCTState,
+        next_move: Option<Point>,
+    ) -> Option<PnDn> {
         let key = state.next_key(next_move);
         if let Some(&node) = self.estimates.get(key.hash()) {
             return Some(node);
@@ -83,7 +87,7 @@ impl ProofTable {
 
     /// [`Self::lookup_next`] for each of `candidates`, in their order,
     /// pushed onto `out`.
-    pub fn lookup_children(
+    pub(super) fn lookup_children(
         &self,
         state: &mut VCTState,
         candidates: &[Candidate],
