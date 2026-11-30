@@ -81,14 +81,18 @@ docs では「連」は常に [01 §3](01-renju-rules.ja.md#section-3) の row�
 - `Point::to_index(d)` と `Index::to_point()` で相互に変換する。
 - `Index::offset(step)` と `checked_offset(step)` は、線に沿って `step` マス動く。
 - `Index::max_j()` は線の最後の位置。斜めは角に近いほど短いので、線ごとに値が違う。
+- 公開しているのは、フィールドと `Index::new`、`to_point`、それに `Point::to_index`。線に沿って動く操作はクレート内だけのもの。
 
 <a id="section-2"></a>
 
 ## 2. `Line`: 1 本の線をビットマスクで
 
 ```rust
-pub struct Line { blacks: u16, whites: u16, pub size: u8 }
+pub struct Line { blacks: u16, whites: u16, size: u8 }
 ```
+
+クレートの外から見た `Line` は、盤を 1 本の線に沿って読む読み取り専用の窓である。`Board::line(d, i)`、`line_on(p, d)`、`lines()`、`lines_on(p)` で取り出し、`size()`、`stone(j)`、`stones(r)`（石のあるマスを順に返す）、`stone_mask(r)`（同じものをビットマスクで。マス `j` がビット `j`）、`segment(j)`、`segments()` に答える。以下のうち線を書き換える操作とマスクを扱う操作は、クレート内だけのもの。
+
 
 - `blacks` / `whites`: 位置 `j` にその色の石があればビット `j` が立つ。
 - `size`（`size()`）: 線の長さ。縦横は 15、斜めは 5〜15（短い斜めは省略。[§4](#section-4)）。

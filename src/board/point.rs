@@ -12,6 +12,7 @@ pub const POINT_COUNT: usize = SIZE as usize * SIZE as usize;
 pub struct Point(pub u8, pub u8);
 
 impl Point {
+    /// Where the point is on its line in direction `d`: see [`Index`].
     pub fn to_index(&self, d: Direction) -> Index {
         let (x, y) = (self.0, self.1);
         let n = SIZE - 1;
@@ -141,10 +142,23 @@ impl From<Points> for Vec<u8> {
     }
 }
 
+/// Where a point is on one of the four lines through it: the direction, which
+/// line of that direction, and which cell along it.
+/// [`Point::to_index`] and [`Self::to_point`] convert, and
+/// [`Board::line`](super::Board::line) takes `d` and `i`.
+///
+/// | `d` | `i` | `j` |
+/// | --- | --- | --- |
+/// | `Vertical` | `x` | `y` |
+/// | `Horizontal` | `y` | `x` |
+/// | `Ascending` (`x` and `y` grow together) | `x + 14 - y` | from the end with the smaller `x` |
+/// | `Descending` (`x` grows as `y` falls) | `x + y` | from the end with the smaller `x` |
 #[derive(PartialEq, Eq, Clone, Copy)]
 pub struct Index {
     pub d: Direction,
+    /// Which line of direction `d`.
     pub i: u8,
+    /// Which cell of that line.
     pub j: u8,
 }
 
@@ -153,6 +167,7 @@ impl Index {
         Self { d, i, j }
     }
 
+    /// The point at cell `j` of line `i` in direction `d`.
     pub fn to_point(&self) -> Point {
         let n = SIZE - 1;
         let (i, j) = (self.i, self.j);
@@ -232,6 +247,29 @@ impl Direction {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The table on [`Index`]: which line a point is on, and that `j`
+    /// counts from the end with the smaller `x`.
+    #[test]
+    fn test_index_table() {
+        let n = SIZE - 1;
+        for x in 0..SIZE {
+            for y in 0..SIZE {
+                let p = Point(x, y);
+                assert_eq!(p.to_index(Vertical), Index::new(Vertical, x, y));
+                assert_eq!(p.to_index(Horizontal), Index::new(Horizontal, y, x));
+                for (d, i) in [(Ascending, x + n - y), (Descending, x + y)] {
+                    let index = p.to_index(d);
+                    assert_eq!(index.i, i);
+                    assert_eq!(index.to_point(), p);
+                    if index.j > 0 {
+                        let before = Index::new(d, i, index.j - 1).to_point();
+                        assert_eq!(before.0 + 1, x, "{p:?} {d:?}");
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn test_to_index_and_to_point() {

@@ -83,18 +83,25 @@ impl Board {
         self.grid.neighbors(p, distance, only_empty)
     }
 
+    /// Line `i` in direction `d` ([`Index`]), or `None` for the diagonals
+    /// shorter than five, which are not stored.
     pub fn line(&self, d: Direction, i: u8) -> Option<&Line> {
         self.grid.line(d, i)
     }
 
+    /// The line through `p` in direction `d`; `p` is its cell
+    /// `p.to_index(d).j`.
     pub fn line_on(&self, p: Point, d: Direction) -> Option<&Line> {
         self.grid.line_on(p, d)
     }
 
+    /// Every stored line as `(d, i, line)`, direction by direction in the
+    /// order of [`Direction::ALL`], `i` ascending.
     pub fn lines(&self) -> impl Iterator<Item = (Direction, u8, &Line)> {
         self.grid.lines()
     }
 
+    /// The stored lines through `p`, as `(d, i, line)`.
     pub fn lines_on(&self, p: Point) -> impl Iterator<Item = (Direction, u8, &Line)> {
         self.grid.lines_on(p)
     }

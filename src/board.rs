@@ -13,7 +13,7 @@ mod shape;
 mod zobrist;
 
 pub use area::{Area, AreaPoints};
-pub use bits::Bits;
+pub(crate) use bits::Bits;
 pub use board::Board;
 pub use forbidden::ForbiddenKind;
 pub(crate) use grid::{Grid, LINE_COUNT};

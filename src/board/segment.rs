@@ -74,14 +74,14 @@ impl Segment {
 
     /// The cells (0-4) of the five holding `r`'s stones.
     #[inline]
-    pub fn stones(&self, r: Player) -> Bits<u8> {
+    pub fn stones(&self, r: Player) -> impl ExactSizeIterator<Item = u8> + use<> {
         Bits(self.stone_bits(r))
     }
 
     /// The cells (0-4) where `r` still has to play to make a five here, or
     /// none if the segment is not [`Self::is_alive`] for `r`.
     #[inline]
-    pub fn eyes(&self, r: Player) -> Bits<u8> {
+    pub fn eyes(&self, r: Player) -> impl ExactSizeIterator<Item = u8> + use<> {
         Bits(self.eye_bits(r))
     }
 

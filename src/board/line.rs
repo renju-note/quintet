@@ -8,6 +8,19 @@ use std::str::FromStr;
 
 const MAX_SIZE: u8 = 16 - 1;
 
+/// One line of the board, as two bitmasks: bit `j` for cell `j`.
+///
+/// From outside the crate a line is read-only, a view of the board along
+/// one direction: [`Board::line`](super::Board::line) gives line `i` in
+/// direction `d`, and [`Point::to_index`](super::Point::to_index) tells
+/// which line and cell a point is ([`Index`](super::Index)). Its cells run
+/// from 0 to `size() - 1`. The diagonals shorter than five hold no five and
+/// are not stored.
+///
+/// - [`Self::stone`], [`Self::stones`] and [`Self::stone_mask`] read the
+///   stones;
+/// - [`Self::segment`] and [`Self::segments`] cut out the places for a five,
+///   which start at cells 0 to `size() - 5`.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub struct Line {
     blacks: u16,
@@ -58,9 +71,17 @@ impl Line {
         }
     }
 
-    pub fn stones(&self, r: Player) -> Bits<u16> {
+    /// The cells holding `r`'s stones, lowest first.
+    #[inline]
+    pub fn stones(&self, r: Player) -> impl ExactSizeIterator<Item = u8> + use<> {
+        Bits(self.stone_mask(r))
+    }
+
+    /// [`Self::stones`] as a bitmask, bit `j` for cell `j`.
+    #[inline]
+    pub fn stone_mask(&self, r: Player) -> u16 {
         let (my, _) = self.my_op(r);
-        Bits(my)
+        my
     }
 
     pub(crate) fn empty_cells(&self) -> Bits<u16> {
@@ -289,6 +310,20 @@ mod tests {
     use super::super::point::{Direction::Vertical, Index};
     use super::super::row::Row;
     use super::*;
+
+    #[test]
+    fn test_stone_mask_is_stones() {
+        let line: Line = "o.x..oo.x.o.xx.".parse().unwrap();
+        for r in [Black, White] {
+            let from_stones = line.stones(r).fold(0u16, |m, j| m | 1 << j);
+            assert_eq!(line.stone_mask(r), from_stones);
+            assert_eq!(
+                line.stones(r).len(),
+                line.stone_mask(r).count_ones() as usize
+            );
+        }
+        assert_eq!(line.stone_mask(Black), 0b100_0110_0001);
+    }
 
     const KINDS: [RowKind; 8] = [
         Two, Three, Straight, Sword, Four, Five, Overlining, Overlined,

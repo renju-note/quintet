@@ -4,7 +4,7 @@
 /// one step per set bit whatever the width, and the length is known from
 /// `count_ones` up front.
 #[derive(Debug, Clone, Copy)]
-pub struct Bits<T>(pub T);
+pub(crate) struct Bits<T>(pub(crate) T);
 
 macro_rules! impl_bits {
     ($($t:ty),*) => {$(

@@ -73,7 +73,7 @@ impl Shape {
         debug_assert!(line.stone(j).is_none());
         let bit = 1u16 << j;
         let has = |mask: u16| mask & bit != 0;
-        let mine = line.stones(r).0.count_ones();
+        let mine = line.stone_mask(r).count_ones();
         if mine >= 4 && has(line.row_eyes(r, Four)) {
             return Shape::Five;
         }
@@ -99,7 +99,7 @@ impl Shape {
         if mine >= 1 && has(line.eyes_of(line.open_starts(r, 1), Two.eye_cells())) {
             return Shape::Two;
         }
-        let theirs = line.stones(r.opponent()).0;
+        let theirs = line.stone_mask(r.opponent());
         if (theirs != 0 || line.size < FIVE) && has(dead_cells(line, theirs)) {
             return Shape::Dead;
         }
@@ -112,7 +112,7 @@ impl Shape {
 pub(crate) fn line_shapes(line: &Line, r: Player) -> [Shape; SIZE as usize] {
     let mut cells = [Shape::Nothing; SIZE as usize];
     let empty = line.empty_cells().0;
-    let theirs = line.stones(r.opponent()).0;
+    let theirs = line.stone_mask(r.opponent());
     if theirs != 0 || line.size < FIVE {
         for j in Bits(dead_cells(line, theirs) & empty) {
             cells[j as usize] = Shape::Dead;
@@ -120,7 +120,7 @@ pub(crate) fn line_shapes(line: &Line, r: Player) -> [Shape; SIZE as usize] {
     }
     // Each shape needs so many of `r`'s stones on the line already: most
     // lines hold few, and most of the masks are then left out.
-    let mine = line.stones(r).0.count_ones();
+    let mine = line.stone_mask(r).count_ones();
     let mut put = |s: Shape, mask: u16| {
         for j in Bits(mask) {
             cells[j as usize] = s;

@@ -434,7 +434,7 @@ mod tests {
         if has(RowKind::Two) {
             return Two;
         }
-        let op = line.stones(r.opponent()).0;
+        let op = line.stone_mask(r.opponent());
         let dead = line.size < 5
             || (j.saturating_sub(4)..=j.min(line.size - 5)).all(|s| op >> s & 0b11111 != 0);
         if dead { Dead } else { Nothing }
