@@ -195,7 +195,6 @@ pub type SolveResult = Outcome<Mate>;
 ```rust
 SolveLimits::new(limit)
     .with_threat_limit(threat_limit)     // 既定 0
-    .with_defender_vcf_depth(depth)      // 既定 DEFAULT_DEFENDER_VCF_DEPTH = 2
     .with_max_nodes(nodes)               // 既定: 無制限
 ```
 
@@ -203,7 +202,6 @@ SolveLimits::new(limit)
 | --- | --- | --- |
 | `limit` | 本手順の攻め手数。 | 全モード |
 | `threat_limit` | 「この手は追い手か」を判定する内部四追いの攻め手数（[06 §2](06-solver-vct.ja.md#section-2)）。`0` では四だけ、`1` では四と三を対象にする。`2` 以上では、四三を準備する手など、さらに深い含み手も対象になる（`test_vct_fukumi_move` には `3` が必要）。 | VCT |
-| `defender_vcf_depth` | 受け方の逆襲四追いを探す内部四追いの攻め手数。 | VCT |
 | `max_nodes` | 総仕事量（ノード数、[§3](#section-3)）。 | 全モード |
 
 `with_*` は新しい値を返す。後でフィールドが増えても、この書き方なら呼び出し側は壊れない。使い捨ての呼び出しに停止判定付きの [`NodeBudget`](#section-3)（期限チェックなど）を渡したい場合は、`solve_with_budget` または `prove_with_budget` を使う。
@@ -212,7 +210,7 @@ SolveLimits::new(limit)
 
 `VCTAUTO` は、`limit` も `threat_limit` も選ばずに追い詰めを問う。
 
-- `with_max_nodes` を与えるか、`solve_with_budget` / `prove_with_budget` で時間予算付き `NodeBudget` を渡せば、ほかは関係ない（`defender_vcf_depth` だけは効く）。
+- `with_max_nodes` を与えるか、`solve_with_budget` / `prove_with_budget` で時間予算付き `NodeBudget` を渡せば、ほかは関係ない。
 - 中身は `DFPNSVCTSolver::solve_auto`（`prove` では `prove_auto`。[06 §5](06-solver-vct.ja.md#section-5)）。
 - JS からは `solve_vct_auto(blacks, whites, black, max_nodes)` で呼ぶ。
 
@@ -263,9 +261,9 @@ budget.absorb(&part);                        // その一部が使った分を�
 `solve` はソルバーを毎回捨てる。探索で埋めた表も一緒に消える。関連する問いを何度も投げる呼び出し側（対局エンジン、変化をたどる解析画面など）は、ソルバーを 1 つ持ち続けるほうがよい。
 
 ```rust
-use quintet::mate::{DFPNSVCTSolver, NodeBudget, Outcome, Solver, VCTState, DEFAULT_DEFENDER_VCF_DEPTH};
+use quintet::mate::{DFPNSVCTSolver, NodeBudget, Outcome, Solver, VCTState};
 
-let mut solver = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+let mut solver = DFPNSVCTSolver::new();
 let budget = &mut NodeBudget::new(1_000_000);   // ループ全体の上限
 for board in candidates {
     let state = &mut VCTState::from_board(&board, attacker, limit, threat_limit);
@@ -293,7 +291,7 @@ pub trait Solver {   // : sealed::Search, which gives Self::State
 | --- | --- | --- | --- |
 | `DFSSolver` | `VCFState` | `new()` | 四追い |
 | `IDDFSSolver` | `VCFState` | `new(limits)` | 四追い。`limits` の各値で順に探す |
-| `VCTSolver<P>`（エイリアス `DFSVCTSolver`、`PNSVCTSolver`、`DFPNSVCTSolver`） | `VCTState` | `new(defender_vcf_depth)` | 追い詰め |
+| `VCTSolver<P>`（エイリアス `DFSVCTSolver`、`PNSVCTSolver`、`DFPNSVCTSolver`） | `VCTState` | `new()` | 追い詰め |
 
 状態は問いごとに作る。
 

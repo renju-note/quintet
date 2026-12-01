@@ -44,7 +44,7 @@ fn valid(board: &Board, attacker: Player, m: &Mate, tl: u8, limit: u8) -> bool {
         b.put(side, p);
         if i % 2 == 0 {
             let left = limit.saturating_sub(1 + (i / 2) as u8);
-            let mut s = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+            let mut s = DFPNSVCTSolver::new();
             let st = &mut VCTState::defending(&b, attacker, left, tl.max(1));
             if !s.search(st, &mut NodeBudget::unlimited()) {
                 return false;

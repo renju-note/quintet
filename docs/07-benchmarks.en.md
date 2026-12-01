@@ -161,7 +161,6 @@ board:
 | `attacker` | yes | `o` (Black) or `x` (White). |
 | `limit` | yes | `SolveLimits::limit`. |
 | `threat_limit` | no | `SolveLimits::with_threat_limit`; default 0. |
-| `defender_vcf_depth` | no | `SolveLimits::with_defender_vcf_depth`; default `DEFAULT_DEFENDER_VCF_DEPTH`. |
 | `max_nodes` | no | `SolveLimits::with_max_nodes`; default unlimited. |
 | `tags` | no | Space-separated tags (below). |
 | `expect` | yes | The winning line, comma-separated; or `proven` (any line), `disproven` or `aborted`. |

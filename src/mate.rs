@@ -47,9 +47,8 @@ pub use mate::Mate;
 pub use outcome::{Outcome, Proof};
 pub use path::{PathOptions, solve_path};
 pub use solve::{
-    DEFAULT_DEFENDER_VCF_DEPTH, SolveLimits, SolveMode, SolveResult, SolveStats, prove,
-    prove_with_budget, prove_with_stats, solve, solve_with_budget, solve_with_stats,
-    trivial_result,
+    SolveLimits, SolveMode, SolveResult, SolveStats, prove, prove_with_budget, prove_with_stats,
+    solve, solve_with_budget, solve_with_stats, trivial_result,
 };
 pub use solver::Solver;
 pub use vcf::{DFSSolver, IDDFSSolver, VCFState};

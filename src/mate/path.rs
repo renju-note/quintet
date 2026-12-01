@@ -115,7 +115,6 @@ pub fn solve_path(
     }
     let budget = &mut limits.budget();
     let threat_limit = limits.threat_limit;
-    let depth = limits.defender_vcf_depth;
     let vcf = |limit| VCFState::from_board(board, attacker, limit);
     let vct = |limit| VCTState::from_board(board, attacker, limit, threat_limit);
     // After an attack that is not a four: does the attacker win against
@@ -143,7 +142,7 @@ pub fn solve_path(
         VCTDFS => {
             let wins = vct_wins(attacker, threat_limit);
             shaped(
-                DFSVCTSolver::new(depth),
+                DFSVCTSolver::new(),
                 limits.limit,
                 vct,
                 options,
@@ -155,7 +154,7 @@ pub fn solve_path(
         VCTPNS => {
             let wins = vct_wins(attacker, threat_limit);
             shaped(
-                PNSVCTSolver::new(depth),
+                PNSVCTSolver::new(),
                 limits.limit,
                 vct,
                 options,
@@ -167,7 +166,7 @@ pub fn solve_path(
         VCTDFPNS => {
             let wins = vct_wins(attacker, threat_limit);
             shaped(
-                DFPNSVCTSolver::new(depth),
+                DFPNSVCTSolver::new(),
                 limits.limit,
                 vct,
                 options,
@@ -177,7 +176,7 @@ pub fn solve_path(
             )
         }
         VCTAUTO => {
-            let mut solver = DFPNSVCTSolver::new(depth);
+            let mut solver = DFPNSVCTSolver::new();
             match solver.solve_auto_under(board, attacker, budget) {
                 // Shaped under the `threat_limit` the mate was proven under.
                 (Outcome::Proven(mate), Some(threat_limit)) => reshape(
@@ -396,7 +395,6 @@ fn replay(
 mod tests {
     use super::*;
     use crate::board::Player::{Black, White};
-    use crate::mate::DEFAULT_DEFENDER_VCF_DEPTH;
 
     fn points(s: &str) -> Vec<Point> {
         s.parse::<Points>().unwrap().0
@@ -424,7 +422,7 @@ mod tests {
             if i % 2 == 0 {
                 let left = limit.saturating_sub(1 + (i / 2) as u8);
                 let state = &mut VCTState::defending(&b, attacker, left, threat_limit.max(1));
-                let mut solver = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+                let mut solver = DFPNSVCTSolver::new();
                 if !solver.search(state, &mut NodeBudget::unlimited()) {
                     return false;
                 }

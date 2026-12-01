@@ -100,9 +100,6 @@ fn parse_case(name: &str, text: &str) -> Result<Case, String> {
     if let Some(v) = depth("threat_limit")? {
         limits = limits.with_threat_limit(v);
     }
-    if let Some(v) = depth("defender_vcf_depth")? {
-        limits = limits.with_defender_vcf_depth(v);
-    }
     if let Some(v) = number("max_nodes")? {
         limits = limits.with_max_nodes(v);
     }

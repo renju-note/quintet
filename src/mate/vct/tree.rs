@@ -650,7 +650,7 @@ mod tests {
     }
 
     fn new_solver() -> DFPNSVCTSolver {
-        DFPNSVCTSolver::new(crate::mate::DEFAULT_DEFENDER_VCF_DEPTH)
+        DFPNSVCTSolver::new()
     }
 
     /// The proof of each case, read off the tables, proves the case; and

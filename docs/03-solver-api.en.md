@@ -231,7 +231,6 @@ answers with an `Outcome<Mate>` (`SolveResult`), `prove` with an
 ```rust
 SolveLimits::new(limit)
     .with_threat_limit(threat_limit)     // default 0
-    .with_defender_vcf_depth(depth)      // default DEFAULT_DEFENDER_VCF_DEPTH = 2
     .with_max_nodes(nodes)               // default: unlimited
 ```
 
@@ -239,7 +238,6 @@ SolveLimits::new(limit)
 | --- | --- | --- |
 | `limit` | Attacker moves in the main line. | every mode |
 | `threat_limit` | Attacker moves in the nested VCF that decides whether a move is a *threat* ([06 §2](06-solver-vct.en.md#section-2)). `0`: fours only. `1`: fours and threes. `2`+: also moves that set up a four-three, and deeper preparation (`test_vct_fukumi_move` needs `3`). | VCT |
-| `defender_vcf_depth` | Attacker moves in the nested VCF that looks for the *defender's* counter-VCF. | VCT |
 | `max_nodes` | Total work, in nodes ([§3](#section-3)). | every mode |
 
 The `with_*` methods return a new value, so fields added later do not break
@@ -251,8 +249,7 @@ with a stop signal (such as a deadline) to a one-shot call, use
 
 `VCTAUTO` asks a VCT with no `limit` or `threat_limit` to choose: give it
 `with_max_nodes` (or pass a timed `NodeBudget` via `solve_with_budget` /
-`prove_with_budget`) and nothing else matters (`defender_vcf_depth` still
-applies). It is `DFPNSVCTSolver::solve_auto` (and `prove_auto`, for
+`prove_with_budget`) and nothing else matters. It is `DFPNSVCTSolver::solve_auto` (and `prove_auto`, for
 `prove`; [06 §5](06-solver-vct.en.md#section-5)), and from JS
 `solve_vct_auto(blacks, whites, black, max_nodes)`.
 
@@ -321,9 +318,9 @@ asking many related questions (a game engine, an analysis view walking a
 variation) should keep one solver:
 
 ```rust
-use quintet::mate::{DFPNSVCTSolver, NodeBudget, Outcome, Solver, VCTState, DEFAULT_DEFENDER_VCF_DEPTH};
+use quintet::mate::{DFPNSVCTSolver, NodeBudget, Outcome, Solver, VCTState};
 
-let mut solver = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+let mut solver = DFPNSVCTSolver::new();
 let budget = &mut NodeBudget::new(1_000_000);   // bounds the whole loop
 for board in candidates {
     let state = &mut VCTState::from_board(&board, attacker, limit, threat_limit);
@@ -353,7 +350,7 @@ pub trait Solver {   // : sealed::Search, which gives Self::State
 | --- | --- | --- | --- |
 | `DFSSolver` | `VCFState` | `new()` | VCF |
 | `IDDFSSolver` | `VCFState` | `new(limits)` | VCF, at each of `limits` in turn |
-| `VCTSolver<P>` — aliased `DFSVCTSolver`, `PNSVCTSolver`, `DFPNSVCTSolver` | `VCTState` | `new(defender_vcf_depth)` | VCT |
+| `VCTSolver<P>` — aliased `DFSVCTSolver`, `PNSVCTSolver`, `DFPNSVCTSolver` | `VCTState` | `new()` | VCT |
 
 Build a fresh state per question with `VCFState::from_board(&board,
 attacker, limit)` or `VCTState::from_board(&board, attacker, limit,

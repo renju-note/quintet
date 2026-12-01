@@ -434,7 +434,7 @@ mod tests {
         let board = "F8,G8,H6,H7/A1,A3,A5,A7".parse::<Board>()?;
         let h8 = "H8".parse::<Point>()?;
         assert!(board.forbidden(h8).is_some());
-        let mut solver = DFPNSVCTSolver::new(2);
+        let mut solver = DFPNSVCTSolver::new();
         let state = &mut VCTState::from_board(&board, Black, 1, 1);
         assert!(
             solver
