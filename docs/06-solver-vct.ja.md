@@ -163,7 +163,7 @@ impl NestedVCF {
 | | 作り方 | 深さ |
 | --- | --- | --- |
 | `attacker_vcf` | `NestedVCF::attacker` | 状態の `threat_limit`（`depth: None`） |
-| `defender_vcf` | `NestedVCF::defender` | `defender_vcf_depth`（既定 2）。`VCTSolver::new` で固定 |
+| `defender_vcf` | `NestedVCF::defender` | `DEFENDER_VCF_DEPTH`（2）。`solver.rs` の定数 |
 
 - メモのキーは、四追い状態自身の limit（問われた深さ）であり、`threat_limit` ではない。だから、ソルバーが問われるどの `threat_limit` でも共有できる。
 - `defender_vcf` はどの `threat_limit` でも同じ問いを受けるので、最もよく共有される。
@@ -236,9 +236,16 @@ pub struct Candidate { pub point: Point, pub estimate: u32 }
 ### `compute_defences`（受け方の手番）
 
 1. `attacker_vcf.threat` を呼ぶ。受け方がパスしたら攻め方に四追いがあるかを見る。なければ、直前の攻め手は追い手ではない。→ `Terminal(disproven)`。
-2. `defender_vcf.vcf` を呼ぶ。受け方自身に（`defender_vcf_depth` 以内の）四追いがあれば、受け方が先に勝つ。→ `Terminal(disproven)`。
+2. `defender_vcf.vcf` を呼ぶ。受け方自身に（`DEFENDER_VCF_DEPTH` 以内の）四追いがあれば、受け方が先に勝つ。→ `Terminal(disproven)`。
 3. 候補は `threat_defences(threat)` を `priority`（[§8](#section-8)）の順に並べ（`sorted_defences`）、禁手を除いたもの。空なら `Terminal(proven)`。追い手に応手がない。
 4. 各候補の見積もりは、候補の数 `n`。
+
+ステップ 2 は近道であり、正しい答えには要らない。
+
+- ステップ 3 の候補には、受け方が今作れる四がすべて入る（下の `four_moves`）。だから `DEFENDER_VCF_DEPTH` より長い逆襲四追いも、ノリ手と攻め方の強制ブロックを 1 手ずつ進めて探索される。
+- ノリ手で追い手が消えるか、`limit` を使い切れば、その受けは成功とみなす。どちらでも「詰みなし」の側に倒れる。
+- `compute_attacks` の `defender_vcf.threat` も同じで、攻め手を絞るだけである。
+- だから深さが変えるのは探索量だけで、結論は変わらない。ベンチマーク（07）では、試したどの深さ（0、1、2、255）でも結論は同じだった（[08 §8](08-performance.ja.md#defender-vcf-depth)）。
 
 ### `threat_defences`
 
@@ -307,8 +314,8 @@ pub const INF: u32 = u32::MAX;
 #### `transfer_from`: `decided` を使い始める limit
 
 - 生成器は内部四追いを `min(limit, depth)` の深さで問う。それより小さい limit では、候補リストが limit で変わり、limit ごとに別の木になる。
-- `transfer_from` の値は `max(threat_limit, defender_vcf_depth + 1, 2)`。
-  - `VCTSolver::with_carry_capacity` は、動かない部分 `max(defender_vcf_depth + 1, 2)`（`transfer_floor`）を設定する。
+- `transfer_from` の値は `max(threat_limit, DEFENDER_VCF_DEPTH + 1, 2)`、つまり `max(threat_limit, 3)`。
+  - `VCTSolver::with_carry_capacity` は、動かない部分 `max(DEFENDER_VCF_DEPTH + 1, 2)`（`transfer_floor`）を設定する。
   - `ProofTable::transfer_from` が、それを状態の `threat_limit` まで引き上げる。
 - `decided` のキーの局面には `threat_limit` が入っているので、決着が `threat_limit` をまたいで効くことはない。
 - それより小さい limit では、`decided` に書きも読みもしない。
@@ -780,7 +787,7 @@ tree_defences(state):                          # 受け方の手番
 | 追い手として認識されない | `compute_defences` のステップ 1（`attacker_vcf.threat`、深さ `threat_limit`）。内部四追いは `Sword` の眼しか見ない。 |
 | 受けが見つからない | `VCTState::threat_defences`: 手順、`end_breakers`、`counter_defences`、`four_moves`。 |
 | 攻め手が見つからない | どれかの線に `Two` 以上（`sorted_attacks`）、次に `DFSSolver::search_zone` の関連領域に対する `VCTState::may_threaten`（[05 §2](05-solver-vcf.ja.md#section-2)）。 |
-| 逆襲による反証が見つからない | `defender_vcf.vcf` の深さは `defender_vcf_depth`（既定 2）。より深い逆襲四追いは、ノリ手が `threat_defences` に入っている場合しか見つからない。`SolveLimits::with_defender_vcf_depth` で深くできる。 |
+| 逆襲による反証が見つからない | `defender_vcf.vcf` が見る深さは `DEFENDER_VCF_DEPTH`（2）だけ。より長い逆襲四追いは、`threat_defences` のノリ手（`four_moves`）を通じて `limit` の範囲で探索される（[§3](#section-3)）。 |
 | 手の並べ替え | `ShapeMap` の上の `VCTState::priority`（[§8](#section-8)）。攻め手の候補は、どれかの線に `Two` 以上。 |
 | モードごとの違い | `threshold.rs` の `ThresholdPolicy`。それ以外は共通。 |
 | 置換表 | `attacker_table` / `defender_table`（`ProofTable`）、2 つの `LruCache`、内部ソルバーの `dead_ends`。キーはすべて `State::key()`、決着は局面のみ。 |

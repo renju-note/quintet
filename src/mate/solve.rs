@@ -11,9 +11,6 @@ use crate::board::*;
 use std::convert::TryFrom;
 use std::str::FromStr;
 
-/// What `defender_vcf_depth` was fixed at before it could be given.
-pub const DEFAULT_DEFENDER_VCF_DEPTH: u8 = 2;
-
 /// Searches `board` for a mate by `attacker` with `mode`, within `limits`.
 ///
 /// The result tells "no mate" apart from "gave up": see [`SolveResult`].
@@ -191,9 +188,8 @@ impl FromStr for SolveMode {
 
 /// How far a search may go.
 ///
-/// `limit` is the depth of the main line, `threat_limit` and
-/// `defender_vcf_depth` those of the nested VCF searches (VCT only), and
-/// `max_nodes` is the budget (see [`NodeBudget`]). Build one with [`SolveLimits::new`] and the
+/// `limit` is the depth of the main line, `threat_limit` that of the nested
+/// VCF search that decides threats (VCT only), and `max_nodes` is the budget (see [`NodeBudget`]). Build one with [`SolveLimits::new`] and the
 /// `with_*` methods so that later fields do not break callers.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub struct SolveLimits {
@@ -202,9 +198,6 @@ pub struct SolveLimits {
     /// Max number of attacker moves in the nested VCF that decides whether a
     /// move is a threat (VCT only).
     pub threat_limit: u8,
-    /// Max number of attacker moves in the nested VCF that looks for the
-    /// defender's counter-VCF (VCT only).
-    pub defender_vcf_depth: u8,
     /// Max number of nodes; `None` searches until the search finishes.
     pub max_nodes: Option<u64>,
 }
@@ -214,7 +207,6 @@ impl SolveLimits {
         Self {
             limit,
             threat_limit: 0,
-            defender_vcf_depth: DEFAULT_DEFENDER_VCF_DEPTH,
             max_nodes: None,
         }
     }
@@ -222,13 +214,6 @@ impl SolveLimits {
     pub fn with_threat_limit(self, threat_limit: u8) -> Self {
         Self {
             threat_limit,
-            ..self
-        }
-    }
-
-    pub fn with_defender_vcf_depth(self, defender_vcf_depth: u8) -> Self {
-        Self {
-            defender_vcf_depth,
             ..self
         }
     }
@@ -281,16 +266,15 @@ fn ask_with_budget<Q: Question>(
     }
     let limit = limits.limit;
     let threat_limit = limits.threat_limit;
-    let defender_vcf_depth = limits.defender_vcf_depth;
     let vcf_state = || VCFState::from_board(board, attacker, limit);
     let vct_state = || VCTState::from_board(board, attacker, limit, threat_limit);
     let (outcome, memo_len) = match mode {
         VCFDFS => run::<Q, _>(DFSSolver::new(), vcf_state(), budget),
-        VCTDFS => run::<Q, _>(DFSVCTSolver::new(defender_vcf_depth), vct_state(), budget),
-        VCTPNS => run::<Q, _>(PNSVCTSolver::new(defender_vcf_depth), vct_state(), budget),
-        VCTDFPNS => run::<Q, _>(DFPNSVCTSolver::new(defender_vcf_depth), vct_state(), budget),
+        VCTDFS => run::<Q, _>(DFSVCTSolver::new(), vct_state(), budget),
+        VCTPNS => run::<Q, _>(PNSVCTSolver::new(), vct_state(), budget),
+        VCTDFPNS => run::<Q, _>(DFPNSVCTSolver::new(), vct_state(), budget),
         VCTAUTO => {
-            let mut solver = DFPNSVCTSolver::new(defender_vcf_depth);
+            let mut solver = DFPNSVCTSolver::new();
             let outcome = Q::ask_auto(&mut solver, board, attacker, budget);
             (outcome, solver.memo_len())
         }
@@ -963,7 +947,7 @@ mod tests {
         let state = &mut VCFState::from_board(&five, White, 3);
         assert_eq!(DFSSolver::new().solve(state, budget), Outcome::Disproven);
         let state = &mut VCTState::from_board(&five, White, 3, 1);
-        let mut vct = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut vct = DFPNSVCTSolver::new();
         assert_eq!(vct.prove(state, budget), Outcome::Disproven);
 
         let four = "H8,I8,J8,K8/G8,A1,A2".parse::<Board>()?;
@@ -1006,7 +990,7 @@ mod tests {
     #[test]
     fn test_root_report_proven() {
         let board = vct_board();
-        let mut solver = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut solver = DFPNSVCTSolver::new();
         let budget = &mut NodeBudget::unlimited();
         let state = &mut VCTState::from_board(&board, Black, 4, 1);
         assert!(solver.prove(state, budget).is_proven());
@@ -1029,7 +1013,7 @@ mod tests {
     #[test]
     fn test_root_report_disproven_agrees_with_fresh_searches() {
         let board = vct_board();
-        let mut solver = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut solver = DFPNSVCTSolver::new();
         let state = &mut VCTState::from_board(&board, Black, 3, 1);
         assert!(
             solver
@@ -1047,7 +1031,7 @@ mod tests {
             // The attack and every defence: Black has no VCT in 2 after it.
             let next = board.with_stone(Black, m.point());
             let state = &mut VCTState::defending(&next, Black, 2, 1);
-            let mut fresh = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+            let mut fresh = DFPNSVCTSolver::new();
             assert!(!fresh.search(state, &mut NodeBudget::unlimited()), "{m:?}");
         }
     }
@@ -1059,7 +1043,7 @@ mod tests {
     fn test_root_report_unfinished() {
         let board = vct_board();
         for max_nodes in [10, 50, 200] {
-            let mut solver = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+            let mut solver = DFPNSVCTSolver::new();
             let budget = &mut NodeBudget::new(max_nodes);
             let state = &mut VCTState::from_board(&board, Black, 4, 1);
             assert!(solver.prove(state, budget).is_unknown());
@@ -1084,7 +1068,7 @@ mod tests {
     fn test_root_report_forbidden_attack() -> Result<(), String> {
         // H8 is a double three (F8-G8-H8 and H6-H7-H8).
         let board = "F8,G8,H6,H7/A1,A3,A5,A7".parse::<Board>()?;
-        let mut solver = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut solver = DFPNSVCTSolver::new();
         let state = &mut VCTState::from_board(&board, Black, 1, 1);
         assert!(
             solver
@@ -1105,7 +1089,7 @@ mod tests {
     #[test]
     fn test_root_report_defending() {
         let board = vct_board().with_stone(Black, threat_start());
-        let mut solver = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut solver = DFPNSVCTSolver::new();
         let state = &mut VCTState::defending(&board, Black, 3, 1);
         assert!(solver.search(state, &mut NodeBudget::unlimited()));
         let report = solver.root_report().clone();
@@ -1137,7 +1121,7 @@ mod tests {
     #[test]
     fn test_reused_solver_proves_again() {
         let board = vct_board();
-        let mut solver = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut solver = DFPNSVCTSolver::new();
         let budget = &mut NodeBudget::unlimited();
         let state = &mut VCTState::from_board(&board, Black, 4, 1);
         let first = solver.prove(state, budget);
@@ -1197,7 +1181,7 @@ mod tests {
     #[test]
     fn test_solve_attacks() {
         let board = vct_board();
-        let mut solver = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut solver = DFPNSVCTSolver::new();
         let state = &mut VCTState::from_board(&board, Black, 4, 1);
         let attacks = solver.solve_attacks(state, 100_000);
         assert!(attacks.len() > 1);
@@ -1222,7 +1206,7 @@ mod tests {
     fn test_abort_leaves_no_wrong_memo() {
         let board = vct_board();
         for max_nodes in [1, 2, 3, 5, 8, 13, 21, 34, 55, 89] {
-            let mut solver = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+            let mut solver = DFPNSVCTSolver::new();
 
             let budget = &mut NodeBudget::new(max_nodes);
             let state = &mut VCTState::from_board(&board, Black, 4, 1);
@@ -1245,7 +1229,7 @@ mod tests {
     #[test]
     fn test_reused_solver() {
         let board = vct_board();
-        let mut solver = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut solver = DFPNSVCTSolver::new();
         let budget = &mut NodeBudget::unlimited();
 
         let state = &mut VCTState::from_board(&board, Black, 4, 1);
@@ -1271,7 +1255,7 @@ mod tests {
     #[test]
     fn test_reused_solver_both_attackers() {
         let board = vct_board();
-        let mut reused = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut reused = DFPNSVCTSolver::new();
         let budget = &mut NodeBudget::unlimited();
 
         for round in 0..3 {
@@ -1279,7 +1263,7 @@ mod tests {
                 let state = &mut VCTState::from_board(&board, attacker, 4, 1);
                 let got = reused.solve(state, budget).is_proven();
 
-                let mut fresh = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+                let mut fresh = DFPNSVCTSolver::new();
                 let state = &mut VCTState::from_board(&board, attacker, 4, 1);
                 let want = fresh.solve(state, &mut NodeBudget::unlimited()).is_proven();
 
@@ -1308,7 +1292,7 @@ mod tests {
             .expect("Black has a VCT");
         let defences = VCTState::from_board(&board, White, 4, 1).threat_defences(&threat);
 
-        let mut reused = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut reused = DFPNSVCTSolver::new();
         let budget = &mut NodeBudget::unlimited();
         let mut seen = std::collections::HashSet::new();
         let mut checked = 0;
@@ -1321,7 +1305,7 @@ mod tests {
             let state = &mut VCTState::from_board(&next, Black, 4, 1);
             let got = reused.solve(state, budget).is_proven();
 
-            let mut fresh = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+            let mut fresh = DFPNSVCTSolver::new();
             let state = &mut VCTState::from_board(&next, Black, 4, 1);
             let want = fresh.solve(state, &mut NodeBudget::unlimited()).is_proven();
 
@@ -1362,7 +1346,7 @@ mod tests {
             .split(',')
             .map(|m| m.parse().unwrap())
             .collect();
-        let mut reused = DFPNSVCTSolver::with_carry_capacity(DEFAULT_DEFENDER_VCF_DEPTH, 1);
+        let mut reused = DFPNSVCTSolver::with_carry_capacity(1);
         let budget = &mut NodeBudget::unlimited();
         for k in (0..=2).rev() {
             let mut next = board.clone();
@@ -1391,7 +1375,7 @@ mod tests {
                             /H9,G8,I10,J10,I8,I6,F9,F7,G9,F8,D6"
             .parse()
             .unwrap();
-        let mut reused = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut reused = DFPNSVCTSolver::new();
         let budget = &mut NodeBudget::unlimited();
         for p in ["E8", "F11"] {
             let next = board.with_stone(White, p.parse().unwrap());
@@ -1400,7 +1384,7 @@ mod tests {
                 .solve(state, budget)
                 .into_mate()
                 .map(|m| Points(m.path).to_string());
-            let mut fresh = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+            let mut fresh = DFPNSVCTSolver::new();
             let state = &mut VCTState::from_board(&next, Black, 5, 2);
             let want = fresh
                 .solve(state, &mut NodeBudget::unlimited())
@@ -1428,7 +1412,7 @@ mod tests {
         assert!(positions.len() > 20);
 
         // Small enough that every search drops what the ones before it left.
-        let mut solver = DFPNSVCTSolver::with_carry_capacity(DEFAULT_DEFENDER_VCF_DEPTH, 0);
+        let mut solver = DFPNSVCTSolver::with_carry_capacity(0);
         let mut early = 0;
         let mut total_alone = 0;
         for (i, b) in positions.iter().enumerate() {
@@ -1436,7 +1420,7 @@ mod tests {
             if i == 3 {
                 early = solver.memo_len();
             }
-            let mut alone = DFPNSVCTSolver::with_carry_capacity(DEFAULT_DEFENDER_VCF_DEPTH, 0);
+            let mut alone = DFPNSVCTSolver::with_carry_capacity(0);
             alone.solve(
                 &mut VCTState::from_board(b, Black, 4, 1),
                 &mut NodeBudget::unlimited(),
@@ -1463,7 +1447,7 @@ mod tests {
     #[test]
     fn test_decisions_carry_between_limits() {
         let board = vct_board();
-        let mut solver = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut solver = DFPNSVCTSolver::new();
         let budget = &mut NodeBudget::unlimited();
 
         // Black has a VCT in 4 and none in 3.
@@ -1514,7 +1498,7 @@ mod tests {
     #[test]
     fn test_reused_solver_matches_fresh_across_limits() {
         let board = vct_board();
-        let mut reused = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut reused = DFPNSVCTSolver::new();
         let budget = &mut NodeBudget::unlimited();
         let mut verdicts = vec![];
 
@@ -1525,7 +1509,7 @@ mod tests {
                 let state = &mut VCTState::from_board(&board, attacker, limit, 1);
                 let got = reused.solve(state, budget).is_proven();
 
-                let mut fresh = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+                let mut fresh = DFPNSVCTSolver::new();
                 let state = &mut VCTState::from_board(&board, attacker, limit, 1);
                 let want = fresh.solve(state, &mut NodeBudget::unlimited()).is_proven();
 
@@ -1604,14 +1588,14 @@ mod tests {
          . . . . . . . . . . . . . . .
         "
         .parse::<Board>()?;
-        let mut reused = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut reused = DFPNSVCTSolver::new();
         let budget = &mut NodeBudget::unlimited();
         let mut verdicts = vec![];
         for &(limit, threat_limit) in &[(7u8, 3u8), (7, 2), (6, 3), (7, 1), (7, 3), (7, 2)] {
             let state = &mut VCTState::from_board(&board, Black, limit, threat_limit);
             let got = reused.solve(state, budget).is_proven();
 
-            let mut fresh = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+            let mut fresh = DFPNSVCTSolver::new();
             let state = &mut VCTState::from_board(&board, Black, limit, threat_limit);
             let want = fresh.solve(state, &mut NodeBudget::unlimited()).is_proven();
 
@@ -1770,7 +1754,7 @@ mod tests {
         }
 
         // Reusing a solver after a stop-signal abort still finds the mate.
-        let mut solver = DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let mut solver = DFPNSVCTSolver::new();
         let state = &mut VCTState::from_board(&board, Black, 4, 1);
         let mut stopped = NodeBudget::unlimited().with_stop(&always_stop);
         assert!(solver.solve(state, &mut stopped).is_unknown());

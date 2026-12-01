@@ -148,7 +148,6 @@ board:
 | `attacker` | はい | `o`（黒）か `x`（白）。 |
 | `limit` | はい | `SolveLimits::limit`。 |
 | `threat_limit` | いいえ | `SolveLimits::with_threat_limit`。既定は 0。 |
-| `defender_vcf_depth` | いいえ | `SolveLimits::with_defender_vcf_depth`。既定は `DEFAULT_DEFENDER_VCF_DEPTH`。 |
 | `max_nodes` | いいえ | `SolveLimits::with_max_nodes`。既定は無制限。 |
 | `tags` | いいえ | 空白区切りのタグ（下記）。 |
 | `expect` | はい | カンマ区切りの詰み手順。または `proven`（手順は問わない）、`disproven`、`aborted`。 |

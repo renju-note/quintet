@@ -343,3 +343,36 @@ The other ε tried, as the change in nodes:
 - But those two swing widely. Their search follows a long line of fours,
   where any change to the order of expansion sends it down another.
 - 1/8 does well on both.
+
+<a id="defender-vcf-depth"></a>
+
+### Defender's VCF depth
+
+`DEFENDER_VCF_DEPTH` bounds the defender's nested VCF (06 §3). It used to
+be a parameter, `SolveLimits::defender_vcf_depth` (default 2). It only
+decides how early a counter-VCF is noticed, never the verdict, so the
+parameter was removed and the depth fixed at its old default, 2.
+
+On the benchmark (07), against 2:
+
+| Depth | Verdicts changed | Nodes, default set | Nodes, `--all` |
+| --- | --- | --- | --- |
+| 0 | none | +15% | |
+| 1 | none | −9% geomean; +5% in total | −9% without `vct_unstable`; +49% with it |
+| **2** | | | |
+| 255 (no bound) | none | +20% | |
+
+- 0 and 255 were measured on the default set only, over the cases whose
+  line did not change (93 and 100). On those same cases 1 took 6% fewer.
+- At 1, 94 of the cases took fewer nodes and 12 more. The total is
+  driven by the two cases that follow long lines of fours (see
+  [Comparing df-pn margins](#dfpn-margin)):
+  - `vct_small_but_long`: 17.5M → 20.4M (+16%).
+  - `vct_unstable`: 31.6M → 70.6M (+124%).
+- Every depth changed some lines (11 to 18 cases). Each new line passed
+  `examples/verify_path.rs`, which tries every defence.
+- 1 was not taken for the doubled `vct_unstable`. Keeping 2 leaves every
+  node count and line as it was.
+- Deeper is dearer twice over: the defender's VCF costs more to search, and
+  `transfer_floor` (`DEFENDER_VCF_DEPTH + 1`) keeps decisions from carrying
+  between limits below it (06 §4).

@@ -78,7 +78,7 @@ fn main() {
         if !wanted(&tags) {
             continue;
         }
-        let solver = &mut DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+        let solver = &mut DFPNSVCTSolver::new();
         let state =
             &mut VCTState::from_board(&case.board, case.attacker, case.limit, case.threat_limit);
         let budget = &mut NodeBudget::unlimited();

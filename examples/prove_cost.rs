@@ -61,7 +61,7 @@ fn time<T>(
     ask: impl Fn(&mut DFPNSVCTSolver, &mut VCTState, &mut NodeBudget) -> Outcome<T>,
 ) -> (Duration, u64) {
     let state = || VCTState::from_board(&case.board, case.attacker, case.limit, case.threat_limit);
-    let fresh = || DFPNSVCTSolver::new(DEFAULT_DEFENDER_VCF_DEPTH);
+    let fresh = || DFPNSVCTSolver::new();
     let mut solver = fresh();
     if reuse {
         ask(&mut solver, &mut state(), &mut NodeBudget::unlimited());

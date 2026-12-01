@@ -37,7 +37,7 @@ pub struct VCTSolver<P: ThresholdPolicy> {
     pub(super) defender_table: ProofTable,
     /// The attacker's nested VCF search, `threat_limit` deep.
     pub(super) attacker_vcf: NestedVCF,
-    /// The defender's nested VCF search, `defender_vcf_depth` deep.
+    /// The defender's nested VCF search, [`DEFENDER_VCF_DEPTH`] deep.
     pub(super) defender_vcf: NestedVCF,
     /// What `generate_attacks` found, by position.
     /// The attacks found forbidden, by [`VCTState::move_key`]. A forbidden
@@ -83,26 +83,47 @@ fn candidates_cache() -> CandidatesCache {
     cache
 }
 
+/// How many moves the defender's VCF may take, at most, when the search asks
+/// whether the defender wins first (`compute_defences`) or which attacks
+/// parry the defender's threat (`compute_attacks`).
+///
+/// Neither question is needed for a correct answer, only for speed: a
+/// longer counter-VCF is still found by the search, since the defences it
+/// tries always include every four the defender can make
+/// (`VCTState::threat_defences`). So the depth changes how much is searched,
+/// never whether a mate is proven. 2 is what the removed parameter
+/// `SolveLimits::defender_vcf_depth` defaulted to. On the benchmark (07), 1
+/// took fewer nodes on most cases but more than twice as many on
+/// `vct_unstable`, and 0 or no bound took more than 2
+/// (docs/08-performance.en.md, "Defender's VCF depth").
+pub(super) const DEFENDER_VCF_DEPTH: u8 = 2;
+
+impl<P: ThresholdPolicy> Default for VCTSolver<P> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl<P: ThresholdPolicy> VCTSolver<P> {
-    pub fn new(defender_vcf_depth: u8) -> Self {
-        Self::with_carry_capacity(defender_vcf_depth, DEFAULT_CARRY_CAPACITY)
+    pub fn new() -> Self {
+        Self::with_carry_capacity(DEFAULT_CARRY_CAPACITY)
     }
 
     /// Like [`Self::new`], but setting how much each memo carries from one
     /// search into the next (see [`Solver::advance_generation`]).
-    pub fn with_carry_capacity(defender_vcf_depth: u8, carry_capacity: usize) -> Self {
+    pub fn with_carry_capacity(carry_capacity: usize) -> Self {
         // Candidate generation asks the nested VCF solvers with
         // `min(state.limit, depth)`, so below this the moves generated still
         // move with the limit and one limit's decision says nothing about
         // another's. `search_defences` also cuts off at `limit <= 1`. The
         // attacker's depth, the state's `threat_limit`, raises it further
         // (`ProofTable::transfer_from`).
-        let transfer_floor = defender_vcf_depth.saturating_add(1).max(2);
+        let transfer_floor = DEFENDER_VCF_DEPTH.saturating_add(1).max(2);
         Self {
             attacker_table: ProofTable::with_carry_capacity(carry_capacity, transfer_floor),
             defender_table: ProofTable::with_carry_capacity(carry_capacity, transfer_floor),
             attacker_vcf: NestedVCF::attacker(carry_capacity),
-            defender_vcf: NestedVCF::defender(defender_vcf_depth, carry_capacity),
+            defender_vcf: NestedVCF::defender(DEFENDER_VCF_DEPTH, carry_capacity),
             forbidden_attacks: Memo::new(carry_capacity),
             attacks_cache: candidates_cache(),
             defences_cache: candidates_cache(),
