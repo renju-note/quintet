@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0](https://github.com/renju-note/quintet/compare/v0.12.0...v0.13.0) - 2026-12-01
+
+### Added
+
+- *(board)* add Board::shape_at and move Area and Shape into board ([#206](https://github.com/renju-note/quintet/pull/206))
+- *(vct)* [**breaking**] try threat_limit 4 in VCTAUTO and weight its slices ([#205](https://github.com/renju-note/quintet/pull/205))
+- *(path)* shorten the mate VCTAUTO finds with shortest ([#204](https://github.com/renju-note/quintet/pull/204))
+
+### Other
+
+- group mod and use declarations by visibility ([#210](https://github.com/renju-note/quintet/pull/210))
+- *(vct)* [**breaking**] remove the defender_vcf_depth parameter ([#209](https://github.com/renju-note/quintet/pull/209))
+- *(board)* [**breaking**] add Line::stone_mask and stop exposing Bits ([#208](https://github.com/renju-note/quintet/pull/208))
+- [**breaking**] keep the public API to the board and the solvers ([#207](https://github.com/renju-note/quintet/pull/207))
+- *(bench)* add a tool that checks a winning path is a mate ([#203](https://github.com/renju-note/quintet/pull/203))
+- *(board)* check a straight four's ends are not overlines ([#201](https://github.com/renju-note/quintet/pull/201))
+- open the release PR only when run by hand ([#202](https://github.com/renju-note/quintet/pull/202))
+
 ## [0.12.0](https://github.com/renju-note/quintet/compare/v0.0.0-dev...v0.12.0) - 2026-11-29
 
 ### Other
