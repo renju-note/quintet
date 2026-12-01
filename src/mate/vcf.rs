@@ -11,10 +11,10 @@
 //! solver asks whether a move is a threat: would the other side have a VCF
 //! if I passed?
 
-mod dfs;
-mod iddfs;
-mod state;
-
 pub use dfs::DFSSolver;
 pub use iddfs::IDDFSSolver;
 pub use state::VCFState;
+
+mod dfs;
+mod iddfs;
+mod state;

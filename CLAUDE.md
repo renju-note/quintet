@@ -155,6 +155,10 @@ slower and some cases time out.
   is only comparable between runs on the same machine. A position that is
   slow or that a change is about goes into `benches/cases/`.
 - Formatting is `rustfmt` default. Keep `cargo fmt --check` clean.
+- Order module declarations and re-exports from the widest visibility to
+  the narrowest (`pub`, then `pub(crate)` / `pub(super)`, then private),
+  one group per visibility separated by a blank line: rustfmt sorts only
+  within a group and ignores visibility.
 - Commit messages and PR titles follow
   [Conventional Commits](https://www.conventionalcommits.org/):
   `<type>[(scope)][!]: <short English imperative phrase>`, e.g.
