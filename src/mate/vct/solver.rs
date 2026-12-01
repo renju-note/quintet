@@ -91,11 +91,12 @@ fn candidates_cache() -> CandidatesCache {
 /// longer counter-VCF is still found by the search, since the defences it
 /// tries always include every four the defender can make
 /// (`VCTState::threat_defences`). So the depth changes how much is searched,
-/// never whether a mate is proven. On the benchmark (07), 1 took fewer
-/// nodes than 2 on most cases (9% fewer as a geometric mean), and 0 or no
-/// bound more than either; `vct_unstable` is the exception, more than twice
-/// as dear at 1 (docs/08-performance.en.md, "Defender's VCF depth").
-pub(super) const DEFENDER_VCF_DEPTH: u8 = 1;
+/// never whether a mate is proven. 2 is what the removed parameter
+/// `SolveLimits::defender_vcf_depth` defaulted to. On the benchmark (07), 1
+/// took fewer nodes on most cases but more than twice as many on
+/// `vct_unstable`, and 0 or no bound took more than 2
+/// (docs/08-performance.en.md, "Defender's VCF depth").
+pub(super) const DEFENDER_VCF_DEPTH: u8 = 2;
 
 impl<P: ThresholdPolicy> Default for VCTSolver<P> {
     fn default() -> Self {

@@ -164,7 +164,7 @@ impl NestedVCF {
 | | Built by | Depth |
 | --- | --- | --- |
 | `attacker_vcf` | `NestedVCF::attacker` | the state's `threat_limit` (`depth: None`) |
-| `defender_vcf` | `NestedVCF::defender` | `DEFENDER_VCF_DEPTH` (1), a constant in `solver.rs` |
+| `defender_vcf` | `NestedVCF::defender` | `DEFENDER_VCF_DEPTH` (2), a constant in `solver.rs` |
 
 - Their memos are keyed by the VCF state's own limit, the depth asked at,
   not by the `threat_limit`. So they serve every `threat_limit` the solver
@@ -286,8 +286,8 @@ Step 2 is a shortcut, not needed for a correct answer:
 - The same holds for `defender_vcf.threat` in `compute_attacks`: it only
   narrows the attacks.
 - So the depth changes how much is searched, never the verdict. On the
-  benchmark (07) every depth tried (0, 1, 2, 255) gave the same verdicts;
-  1 took the fewest nodes on most cases ([08 §8](08-performance.en.md#defender-vcf-depth)).
+  benchmark (07) every depth tried (0, 1, 2, 255) gave the same verdicts
+  ([08 §8](08-performance.en.md#defender-vcf-depth)).
 
 ### `threat_defences`
 
@@ -370,7 +370,7 @@ Each is a `ProofTable`, two `Memo`s under one roof:
   that depth the candidate lists still change with the limit, and two
   limits describe different trees.
 - It is `max(threat_limit, DEFENDER_VCF_DEPTH + 1, 2)`, that is
-  `max(threat_limit, 2)`.
+  `max(threat_limit, 3)`.
   `VCTSolver::with_carry_capacity` sets the part that does not move,
   `max(DEFENDER_VCF_DEPTH + 1, 2)` (`transfer_floor`), and
   `ProofTable::transfer_from` raises it to the state's `threat_limit`.
@@ -999,7 +999,7 @@ side to move, the way a player sizes up a move:
 | A threat is not recognised | `compute_defences` step 1, `attacker_vcf.threat` with depth `threat_limit`; the nested VCF sees only `Sword` eyes |
 | A defence is missing | `VCTState::threat_defences`: path, `end_breakers`, `counter_defences`, `four_moves` |
 | An attack is missing | A `Two` or more along some line (`sorted_attacks`), then `VCTState::may_threaten` over the zone of `DFSSolver::search_zone` ([05 §2](05-solver-vcf.en.md#section-2)) |
-| A counter-attack refutation is missing | `defender_vcf.vcf` only looks `DEFENDER_VCF_DEPTH` (1) deep; a longer counter-VCF is searched through the counter-fours in `threat_defences` (`four_moves`), within the `limit` ([§3](#section-3)) |
+| A counter-attack refutation is missing | `defender_vcf.vcf` only looks `DEFENDER_VCF_DEPTH` (2) deep; a longer counter-VCF is searched through the counter-fours in `threat_defences` (`four_moves`), within the `limit` ([§3](#section-3)) |
 | Move ordering | `VCTState::priority` over the `ShapeMap` ([§8](#section-8)); attack candidates need a `Two` or more along some line |
 | Which mode does what | `ThresholdPolicy` in `threshold.rs`; everything else is shared |
 | Transposition tables | `attacker_table` / `defender_table` (`ProofTable`), the two `LruCache`s, the nested solvers' `dead_ends`; all keyed by `State::key()`, decisions by position alone |
