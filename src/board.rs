@@ -13,17 +13,18 @@ mod shape;
 mod zobrist;
 
 pub use area::{Area, AreaPoints};
-pub(crate) use bits::Bits;
 pub use board::Board;
 pub use forbidden::ForbiddenKind;
-pub(crate) use grid::{Grid, LINE_COUNT};
 pub use line::Line;
 pub use player::Player;
 pub use point::{Direction, Index, POINT_COUNT, Point, Points, SIZE};
 pub use row::{Row, RowKind};
-pub(crate) use segment::FIVE;
 pub use segment::Segment;
 pub use shape::Shape;
+
+pub(crate) use bits::Bits;
+pub(crate) use grid::{Grid, LINE_COUNT};
+pub(crate) use segment::FIVE;
 pub(crate) use shape::line_shapes;
 // Search-key helpers: the turn, a search's attacker and the VCT search's
 // threat limit are not properties of the board, so the mate solvers mix them
