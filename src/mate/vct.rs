@@ -34,19 +34,6 @@
 //! [`NestedVCF`]: nested_vcf::NestedVCF
 //! [`ProofTable`]: proof::ProofTable
 
-pub use auto::AUTO_LIMIT;
-pub use report::{MoveStatus, RootMove, RootReport};
-pub use solver::VCTSolver;
-pub use state::VCTState;
-pub use threshold::{DFPNSThreshold, DFSThreshold, PNSThreshold};
-pub use tree::ProofTree;
-
-pub type DFSVCTSolver = VCTSolver<DFSThreshold>;
-pub type PNSVCTSolver = VCTSolver<PNSThreshold>;
-pub type DFPNSVCTSolver = VCTSolver<DFPNSThreshold>;
-
-pub(super) use threshold::ThresholdPolicy;
-
 mod auto;
 mod extractor;
 mod generator;
@@ -58,3 +45,16 @@ mod solver;
 mod state;
 mod threshold;
 mod tree;
+
+pub use auto::AUTO_LIMIT;
+pub use report::{MoveStatus, RootMove, RootReport};
+pub use solver::VCTSolver;
+pub use state::VCTState;
+pub use threshold::{DFPNSThreshold, DFSThreshold, PNSThreshold};
+pub use tree::ProofTree;
+
+pub(super) use threshold::ThresholdPolicy;
+
+pub type DFSVCTSolver = VCTSolver<DFSThreshold>;
+pub type PNSVCTSolver = VCTSolver<PNSThreshold>;
+pub type DFPNSVCTSolver = VCTSolver<DFPNSThreshold>;
