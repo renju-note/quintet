@@ -929,11 +929,21 @@ would make on each of the four lines through it, a `Shape`
 
 - A cell takes the strongest that applies, in the order of the table.
 - `Shape::at(line, j, r)` gives the same for one cell of a line, without a
-  map. It works out that cell alone, strongest shape first, and only the
-  swords through the cell for the kind of four, so a caller that asks
-  about a few cells and keeps no map pays for those cells only. A test
-  checks it against the rows read directly, after putting the stone, and
-  against the map's lines, on random lines.
+  map, for a caller that asks about a few cells (`Board::shape_at`).
+  - It looks the cell up in a table, per player, by the five cells on each
+    side of it: a shape depends on no other cell. The key is those ten
+    cells in base 3 (3^10 = 59,049 entries, one byte each). A cell off the
+    line reads as an opponent stone: neither holds a five of `r`'s, and
+    neither makes Black's five an overline.
+  - `Shape::scan` fills the table on first use (about 10 ms): it works out
+    the middle cell of an 11-cell line, strongest shape first.
+  - A test checks the table against `Shape::scan` on every line of 5 to 11
+    cells, and on random longer ones. Another checks it against the rows
+    read directly, after putting the stone, and against the map's lines,
+    on random lines.
+  - The map does not use the table: on the sparse lines of a search the
+    bit operations above skip most shapes at once, and cost fewer
+    instructions than a look-up per empty cell.
 - It is kept like the `SwordMap` ([02 §7](02-board-implementation.en.md#section-7)): per line, marked stale on a move
   and recomputed on `sync`, a few bit operations per line and player, and
   a loop over the line's swords for the kinds of four.

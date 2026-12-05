@@ -180,6 +180,7 @@
 | `SwordMap` を攻め方の分だけ同期 | 時間 −0.6% | ノイズの範囲。 |
 | 最有望の攻め手を必ず 1 回展開（[#108](https://github.com/renju-note/quintet/pull/108)） | `vct_unstable` は 345 倍安く、既定の集合は 39% 高い | 局面による差が大きすぎる（[06 §5](06-solver-vct.ja.md#section-5)、issue [#148](https://github.com/renju-note/quintet/issues/148)）。 |
 | 候補手キャッシュを 65536 件より大きく | 262144 件: ノード数 −8%、100 MB | 4 倍のメモリで得るものが少ない（[06 §3](06-solver-vct.ja.md#section-3)）。 |
+| `ShapeMap` を `Shape::at` の表で埋める（空点ごとに 1 回引く） | 探索中の `line_shapes` は命令数 +30%（callgrind）。ランダムな線では 35% 速い | 探索中の石の少ない線では、ビット演算がほとんどの形をすぐに飛ばす。表は `Shape::at` だけが使う（[06 §8](06-solver-vct.ja.md#section-8)）。 |
 
 <a id="section-6"></a>
 

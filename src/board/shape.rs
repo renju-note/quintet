@@ -1,6 +1,7 @@
 use super::Player::*;
 use super::RowKind::*;
 use super::*;
+use std::sync::OnceLock;
 
 /// What a stone of one player at an empty point would make on one line
 /// through it, from nothing to a five, as the rules tell it:
@@ -66,10 +67,17 @@ impl Shape {
     /// strongest shape that applies. The same as the VCT search's shape map
     /// keeps for the point.
     ///
-    /// Only cell `j` is worked out, strongest shape first, so this costs
-    /// less than working out the whole line when a caller asks about a few
-    /// cells and keeps no map.
+    /// Looked up in a table by the five cells on each side of `j`, all a
+    /// shape depends on ([`window`]).
+    #[inline]
     pub(crate) fn at(line: &Line, j: u8, r: Player) -> Self {
+        debug_assert!(line.stone(j).is_none());
+        table(r)[window(line, r, j)]
+    }
+
+    /// [`Self::at`] worked out from the line's rows, strongest shape first:
+    /// what the table holds.
+    pub(crate) fn scan(line: &Line, j: u8, r: Player) -> Self {
         debug_assert!(line.stone(j).is_none());
         let bit = 1u16 << j;
         let has = |mask: u16| mask & bit != 0;
@@ -155,6 +163,70 @@ pub(crate) fn line_shapes(line: &Line, r: Player) -> [Shape; SIZE as usize] {
     cells
 }
 
+/// Cells on each side of a point that its shape depends on: a five
+/// through it with the cell beyond, or an open row's six cells with
+/// theirs.
+const REACH: u32 = 5;
+/// The contents of the `2 * REACH` cells around a point, each empty, `r`'s
+/// or not `r`'s: 3^10.
+const KEYS: usize = 59049;
+
+/// [`Shape::at`] for every [`window`], for `r`.
+fn table(r: Player) -> &'static [Shape; KEYS] {
+    static TABLES: OnceLock<[Box<[Shape; KEYS]>; 2]> = OnceLock::new();
+    let tables = TABLES.get_or_init(|| [build_table(Black), build_table(White)]);
+    &tables[r.is_white() as usize]
+}
+
+/// Works out the table of [`table`] on a line of `2 * REACH + 1` cells,
+/// the point in the middle.
+fn build_table(r: Player) -> Box<[Shape; KEYS]> {
+    let mut table = vec![Shape::Nothing; KEYS];
+    for (k, shape) in table.iter_mut().enumerate() {
+        let mut line = Line::new(2 * REACH as u8 + 1);
+        let mut rest = k;
+        for c in (0..2 * REACH).map(|c| if c < REACH { c } else { c + 1 }) {
+            match rest % 3 {
+                1 => line.put(r, c as u8),
+                2 => line.put(r.opponent(), c as u8),
+                _ => {}
+            }
+            rest /= 3;
+        }
+        *shape = Shape::scan(&line, REACH as u8, r);
+    }
+    table.into_boxed_slice().try_into().unwrap()
+}
+
+/// The table index of the cells around cell `j` of `line`: base 3, one
+/// digit per cell in order along the line, cell `j` left out, `1` for `r`'s stone and `2` for the opponent's. A cell off
+/// the line reads as the opponent's stone: neither holds a five of `r`'s,
+/// and neither makes Black's five an overline.
+#[inline]
+fn window(line: &Line, r: Player, j: u8) -> usize {
+    // The line shifted up by `REACH`, so that the window starts at bit `j`.
+    let inside = ((1u32 << line.size) - 1) << REACH;
+    let my = (line.stone_mask(r) as u32) << REACH;
+    let op = (line.stone_mask(r.opponent()) as u32) << REACH | !inside;
+    let pick = |m: u32| {
+        let w = m >> j;
+        (w & 0b11111 | (w >> 6 & 0b11111) << 5) as usize
+    };
+    TERNARY[pick(my)] as usize + 2 * TERNARY[pick(op)] as usize
+}
+
+/// Bit `k` of the index read as the digit `1` of `3^k`.
+static TERNARY: [u16; 1024] = {
+    let mut t = [0u16; 1024];
+    let mut b = 1;
+    while b < 1024 {
+        let low = b & (b - 1);
+        t[b] = t[low] + 3u16.pow((b ^ low).trailing_zeros());
+        b += 1;
+    }
+    t
+};
+
 /// What `r` makes at the empty cell `j` from the swords through it, as
 /// [`four_cells`] tells it for that one cell: a four if every sword it
 /// is an eye of has its other eye in the same cell, a double four if
@@ -225,4 +297,48 @@ fn dead_cells(line: &Line, theirs: u16) -> u16 {
     let free = !(op | op >> 1 | op >> 2 | op >> 3 | op >> 4) & starts;
     let covered = free | free << 1 | free << 2 | free << 3 | free << 4;
     all & !covered
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The table agrees with the rows on every line of 5 to 11 cells,
+    /// where every cell's window meets the line's ends, and on random
+    /// longer ones.
+    #[test]
+    fn test_table_matches_scan() {
+        let check = |line: &Line| {
+            for r in [Black, White] {
+                for j in line.empty_cells() {
+                    let want = Shape::scan(line, j, r);
+                    assert_eq!(Shape::at(line, j, r), want, "{line} {r:?} {j}");
+                }
+            }
+        };
+        let fill = |size: u8, mut code: u64| {
+            let mut line = Line::new(size);
+            for c in 0..size {
+                match code % 3 {
+                    1 => line.put(Black, c),
+                    2 => line.put(White, c),
+                    _ => {}
+                }
+                code /= 3;
+            }
+            line
+        };
+        for size in 5..=11 {
+            for code in 0..3u64.pow(size as u32) {
+                check(&fill(size, code));
+            }
+        }
+        let mut x = 0x9E37_79B9_7F4A_7C15u64;
+        for n in 0..300_000 {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            check(&fill(12 + (n % 4) as u8, x % 3u64.pow(15)));
+        }
+    }
 }

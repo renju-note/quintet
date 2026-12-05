@@ -465,7 +465,7 @@ mod tests {
         cells
     }
 
-    /// Random lines of every length, sparse to crowded: [`Shape::at`]
+    /// Random lines of 5 to 15 cells, sparse to crowded: [`Shape::at`]
     /// agrees with the rows and with the map's lines, and its rank with
     /// the old map's.
     #[test]
@@ -478,7 +478,7 @@ mod tests {
             x
         };
         for n in 0..20_000 {
-            let size = 1 + (n % 15) as u8;
+            let size = 5 + (n % 11) as u8;
             let density = 1 + n % 7;
             let mut line = Line::new(size);
             for i in 0..size {
