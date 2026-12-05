@@ -182,6 +182,7 @@ A profile of the whole benchmark on `main` just before [#169](https://github.com
 | Sync the `SwordMap` only for the attacker | −0.6% time | Within the noise. |
 | Always expand the best attack once ([#108](https://github.com/renju-note/quintet/pull/108)) | `vct_unstable` 345× cheaper, default set 39% dearer | Depends too much on the position ([06 §5](06-solver-vct.en.md#section-5), issue [#148](https://github.com/renju-note/quintet/issues/148)). |
 | A candidates cache over 65536 entries | 262144: −8% nodes, 100 MB | Little more for 4 times the memory ([06 §3](06-solver-vct.en.md#section-3)). |
+| `ShapeMap` from the `Shape::at` table, one look-up per empty cell | `line_shapes` +30% instructions in a search (callgrind), though 35% faster on random lines | On a search's sparse lines the bit operations skip most shapes at once. Only `Shape::at` reads the table ([06 §8](06-solver-vct.en.md#section-8)). |
 
 <a id="section-6"></a>
 
