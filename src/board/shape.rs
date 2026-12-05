@@ -116,14 +116,49 @@ impl Shape {
 }
 
 /// What `r` would make at each cell of `line`: [`Shape::Nothing`] for the
-/// occupied ones, and beyond the line's end. [`Shape::at`] at every empty
-/// cell.
+/// occupied ones, and beyond the line's end.
 pub(crate) fn line_shapes(line: &Line, r: Player) -> [Shape; SIZE as usize] {
     let mut cells = [Shape::Nothing; SIZE as usize];
-    let table = table(r);
-    let (my, op) = walled(line, r);
-    for j in line.empty_cells() {
-        cells[j as usize] = table[key(my, op, j)];
+    let empty = line.empty_cells().0;
+    let theirs = line.stone_mask(r.opponent());
+    if theirs != 0 || line.size < FIVE {
+        for j in Bits(dead_cells(line, theirs) & empty) {
+            cells[j as usize] = Shape::Dead;
+        }
+    }
+    // Each shape needs so many of `r`'s stones on the line already: most
+    // lines hold few, and most of the masks are then left out.
+    let mine = line.stone_mask(r).count_ones();
+    let mut put = |s: Shape, mask: u16| {
+        for j in Bits(mask) {
+            cells[j as usize] = s;
+        }
+    };
+    // Lowest first, so that a cell gets the strongest shape it makes.
+    if mine >= 1 {
+        put(
+            Shape::Two,
+            line.eyes_of(line.open_starts(r, 1), Two.eye_cells()),
+        );
+    }
+    if mine >= 2 {
+        put(
+            Shape::Sword,
+            line.eyes_of(line.score_mask(r, 2), Sword.eye_cells()),
+        );
+        put(Shape::Three, line.row_eyes(r, Two));
+    }
+    if mine >= 3 {
+        let (fours, double_fours) = four_cells(line, r);
+        put(Shape::Four, fours);
+        put(Shape::DoubleFour, double_fours);
+        put(Shape::Straight, line.row_eyes(r, Three));
+    }
+    if mine >= 5 {
+        put(Shape::Overline, overline_cells(line, r));
+    }
+    if mine >= 4 {
+        put(Shape::Five, line.row_eyes(r, Four));
     }
     cells
 }
@@ -169,23 +204,10 @@ fn build_table(r: Player) -> Box<[Shape; KEYS]> {
 /// and neither makes Black's five an overline.
 #[inline]
 fn window(line: &Line, r: Player, j: u8) -> usize {
-    let (my, op) = walled(line, r);
-    key(my, op, j)
-}
-
-/// `r`'s stones and the opponent's on `line`, shifted up by [`REACH`],
-/// the cells off the line counted as the opponent's.
-#[inline]
-fn walled(line: &Line, r: Player) -> (u32, u32) {
+    // The line shifted up by `REACH`, so that the window starts at bit `j`.
     let inside = ((1u32 << line.size) - 1) << REACH;
     let my = (line.stone_mask(r) as u32) << REACH;
     let op = (line.stone_mask(r.opponent()) as u32) << REACH | !inside;
-    (my, op)
-}
-
-/// [`window`] from [`walled`]'s masks.
-#[inline]
-fn key(my: u32, op: u32, j: u8) -> usize {
     let pick = |m: u32| {
         let w = m >> j;
         (w & 0b11111 | (w >> 6 & 0b11111) << 5) as usize
@@ -206,7 +228,7 @@ static TERNARY: [u16; 1024] = {
 };
 
 /// What `r` makes at the empty cell `j` from the swords through it, as
-/// the line's swords tell it for that one cell: a four if every sword it
+/// [`four_cells`] tells it for that one cell: a four if every sword it
 /// is an eye of has its other eye in the same cell, a double four if
 /// they differ.
 fn four_at(line: &Line, j: u8, r: Player) -> Option<Shape> {
@@ -224,6 +246,31 @@ fn four_at(line: &Line, j: u8, r: Player) -> Option<Shape> {
         }
     }
     partner.map(|_| Shape::Four)
+}
+
+/// The eyes of `r`'s swords on `line`, as [`Line::row_eyes`] of
+/// [`Sword`], split by how many five points a stone there makes: one
+/// (the first mask) or more (the second). A stone on one eye of a sword
+/// makes the other its five point.
+fn four_cells(line: &Line, r: Player) -> (u16, u16) {
+    let empty = line.empty_cells().0;
+    // Per cell, the other eye of the first sword seen through it.
+    let mut partner = [u8::MAX; SIZE as usize];
+    let (mut eyes, mut double) = (0u16, 0u16);
+    for s in Bits(line.row_starts(r, Sword)) {
+        // A sword's two empty cells, among its five.
+        let pair = (0b11111 << s) & empty;
+        eyes |= pair;
+        let (a, b) = (pair.trailing_zeros() as u8, 15 - pair.leading_zeros() as u8);
+        for (x, y) in [(a, b), (b, a)] {
+            match partner[x as usize] {
+                u8::MAX => partner[x as usize] = y,
+                p if p != y => double |= 1 << x,
+                _ => {}
+            }
+        }
+    }
+    (eyes & !double, double)
 }
 
 /// The cells where Black's stone would make six or more in a row: the eyes
