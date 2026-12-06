@@ -148,12 +148,16 @@ the benchmark does (07).
 
 ```rust
 pub fn solve_path(mode, board, attacker, limits, options: PathOptions) -> (SolveResult, SolveStats)
+pub fn solve_path_with_budget(mode, board, attacker, limits, options, budget: &mut NodeBudget) -> SolveResult
 PathOptions::new().with_shortest(true).with_drop_redundant_four(true)
 ```
 
 The path a solver reports is the one its search happened to prove, not the
 one a reader wants. `solve_path` is `solve_with_stats` with the path
-reshaped; the answer is the same.
+reshaped; the answer is the same. `solve_path_with_budget` is
+`solve_with_budget` with the path reshaped: it takes a `NodeBudget` that
+may carry a stop signal (a deadline), and the shaping spends the same
+budget.
 
 | Option | What it does | Cost |
 | --- | --- | --- |
@@ -243,7 +247,7 @@ SolveLimits::new(limit)
 The `with_*` methods return a new value, so fields added later do not break
 callers that build limits this way. To pass a [`NodeBudget`](#section-3)
 with a stop signal (such as a deadline) to a one-shot call, use
-`solve_with_budget` or `prove_with_budget`.
+`solve_with_budget`, `prove_with_budget` or `solve_path_with_budget`.
 
 ### Only a budget: `VCTAUTO`
 
