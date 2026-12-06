@@ -1,6 +1,6 @@
 [package]
 name = "quintet"
-version = "0.13.0"
+version = "0.13.1"
 authors = ["yubessy <yubessy0@gmail.com>"]
 description = "Renju mate solver compilable to WebAssembly"
 license = "MIT"
