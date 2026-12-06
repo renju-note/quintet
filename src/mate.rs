@@ -45,7 +45,7 @@ pub use budget::NodeBudget;
 pub use game::End;
 pub use mate::Mate;
 pub use outcome::{Outcome, Proof};
-pub use path::{PathOptions, solve_path};
+pub use path::{PathOptions, solve_path, solve_path_with_budget};
 pub use solve::{
     SolveLimits, SolveMode, SolveResult, SolveStats, prove, prove_with_budget, prove_with_stats,
     solve, solve_with_budget, solve_with_stats, trivial_result,

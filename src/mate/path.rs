@@ -3,7 +3,8 @@ use super::game::*;
 use super::mate::Mate;
 use super::outcome::Outcome;
 use super::solve::{
-    SolveLimits, SolveMode, SolveMode::*, SolveResult, SolveStats, solve_with_stats,
+    SolveLimits, SolveMode, SolveMode::*, SolveResult, SolveStats, solve_with_budget,
+    solve_with_stats,
 };
 use super::solver::Solver;
 use super::state::State;
@@ -113,7 +114,66 @@ pub fn solve_path(
     if !options.any() || matches!(mode, VCFIDDFS | VCTIDDFS) {
         return solve_with_stats(mode, board, attacker, limits);
     }
-    let budget = &mut limits.budget();
+    let mut budget = limits.budget();
+    let (outcome, memo_len) = shape(mode, board, attacker, limits, options, &mut budget);
+    let stats = SolveStats {
+        nodes: budget.nodes(),
+        memo_len,
+    };
+    (outcome, stats)
+}
+
+/// [`solve_path`] bounded by a caller-supplied [`NodeBudget`] (which may
+/// carry a node cap, a stop signal such as a deadline, or both), as
+/// [`solve_with_budget`]. `limits.max_nodes` is ignored in favour of
+/// `budget`.
+///
+/// The search and the shaping spend the same budget: when it runs out
+/// while the path is being shaped, the path reached so far is reported.
+///
+/// ```
+/// use quintet::board::{Board, Player};
+/// use quintet::mate::{NodeBudget, PathOptions, SolveLimits, SolveMode, solve_path_with_budget};
+///
+/// let board: Board = "G8,H8,I8/G1,H1".parse().unwrap();
+/// let stop = || false;
+/// let mut budget = NodeBudget::unlimited().with_stop(&stop);
+/// let options = PathOptions::new().with_shortest(true);
+/// let result = solve_path_with_budget(
+///     SolveMode::VCFDFS,
+///     &board,
+///     Player::Black,
+///     SolveLimits::new(5),
+///     options,
+///     &mut budget,
+/// );
+/// assert!(result.is_proven());
+/// ```
+pub fn solve_path_with_budget(
+    mode: SolveMode,
+    board: &Board,
+    attacker: Player,
+    limits: SolveLimits,
+    options: PathOptions,
+    budget: &mut NodeBudget<'_>,
+) -> SolveResult {
+    if !options.any() || matches!(mode, VCFIDDFS | VCTIDDFS) {
+        return solve_with_budget(mode, board, attacker, limits, budget);
+    }
+    shape(mode, board, attacker, limits, options, budget).0
+}
+
+/// The search and shaping of [`solve_path`] on `budget`, with any option
+/// set and a mode that searches, and how much the solver's memos hold
+/// afterwards.
+fn shape(
+    mode: SolveMode,
+    board: &Board,
+    attacker: Player,
+    limits: SolveLimits,
+    options: PathOptions,
+    budget: &mut NodeBudget,
+) -> (SolveResult, usize) {
     let threat_limit = limits.threat_limit;
     let vcf = |limit| VCFState::from_board(board, attacker, limit);
     let vct = |limit| VCTState::from_board(board, attacker, limit, threat_limit);
@@ -129,7 +189,7 @@ pub fn solve_path(
         }
     }
     let never = |_: &mut DFSSolver, _: &Board, _: u8, _: &mut NodeBudget| false;
-    let (outcome, memo_len) = match mode {
+    match mode {
         VCFDFS => shaped(
             DFSSolver::new(),
             limits.limit,
@@ -192,13 +252,8 @@ pub fn solve_path(
                 (outcome, _) => (outcome, solver.memo_len()),
             }
         }
-        VCFIDDFS | VCTIDDFS => unreachable!("answered above"),
-    };
-    let stats = SolveStats {
-        nodes: budget.nodes(),
-        memo_len,
-    };
-    (outcome, stats)
+        VCFIDDFS | VCTIDDFS => unreachable!("answered by the caller"),
+    }
 }
 
 /// The steps of [`solve_path`] on `solver`, whose root at each limit
@@ -496,6 +551,33 @@ mod tests {
         assert_eq!(path(plain.mate().unwrap()), "G7,G8,I9");
         let short = solve_path(VCFDFS, &board, Black, limits, options).0;
         assert_eq!(path(short.mate().unwrap()), "G8");
+    }
+
+    /// With a budget: the same path as [`solve_path`], and a stop while the
+    /// path is shaped keeps the proof, with the path reached.
+    #[test]
+    fn test_solve_path_with_budget() {
+        let board: Board = "F10,G9,G10,G11,H5,H8,J10,K5,L5/D7,D9,D10,E11,I8,J6,J11,L4,L7"
+            .parse()
+            .unwrap();
+        let limits = SolveLimits::new(5);
+        let options = PathOptions::new().with_shortest(true);
+        let never = || false;
+        let mut budget = NodeBudget::unlimited().with_stop(&never);
+        let short = solve_path_with_budget(VCFDFS, &board, Black, limits, options, &mut budget);
+        assert_eq!(path(short.mate().unwrap()), "G8");
+        let (expected, stats) = solve_path(VCFDFS, &board, Black, limits, options);
+        assert_eq!(short, expected);
+        assert_eq!(budget.nodes(), stats.nodes);
+
+        // Stopped once the plain search has spent its nodes: in the shaping.
+        let plain_nodes = solve_path(VCFDFS, &board, Black, limits, PathOptions::new())
+            .1
+            .nodes;
+        let mut budget = NodeBudget::new(plain_nodes + 1);
+        let stopped = solve_path_with_budget(VCFDFS, &board, Black, limits, options, &mut budget);
+        assert!(budget.is_exhausted());
+        assert_eq!(path(stopped.mate().unwrap()), "G7,G8,I9");
     }
 
     /// A VCT asked with four attacks more than it needs: each option

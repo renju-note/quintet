@@ -125,10 +125,11 @@ pub struct Proof { pub first_move: Point }
 
 ```rust
 pub fn solve_path(mode, board, attacker, limits, options: PathOptions) -> (SolveResult, SolveStats)
+pub fn solve_path_with_budget(mode, board, attacker, limits, options, budget: &mut NodeBudget) -> SolveResult
 PathOptions::new().with_shortest(true).with_drop_redundant_four(true)
 ```
 
-ソルバーが返す手順は、探索がたまたま証明したものであり、人が読みたいものとは限らない。`solve_path` は、手順を整えた `solve_with_stats` である。答えは変わらない。
+ソルバーが返す手順は、探索がたまたま証明したものであり、人が読みたいものとは限らない。`solve_path` は、手順を整えた `solve_with_stats` である。答えは変わらない。`solve_path_with_budget` は、手順を整えた `solve_with_budget` である。停止判定（期限など）付きの `NodeBudget` を受け取り、手順を整える処理も同じ予算を使う。
 
 | オプション | すること | 費用 |
 | --- | --- | --- |
@@ -204,7 +205,7 @@ SolveLimits::new(limit)
 | `threat_limit` | 「この手は追い手か」を判定する内部四追いの攻め手数（[06 §2](06-solver-vct.ja.md#section-2)）。`0` では四だけ、`1` では四と三を対象にする。`2` 以上では、四三を準備する手など、さらに深い含み手も対象になる（`test_vct_fukumi_move` には `3` が必要）。 | VCT |
 | `max_nodes` | 総仕事量（ノード数、[§3](#section-3)）。 | 全モード |
 
-`with_*` は新しい値を返す。後でフィールドが増えても、この書き方なら呼び出し側は壊れない。使い捨ての呼び出しに停止判定付きの [`NodeBudget`](#section-3)（期限チェックなど）を渡したい場合は、`solve_with_budget` または `prove_with_budget` を使う。
+`with_*` は新しい値を返す。後でフィールドが増えても、この書き方なら呼び出し側は壊れない。使い捨ての呼び出しに停止判定付きの [`NodeBudget`](#section-3)（期限チェックなど）を渡したい場合は、`solve_with_budget`、`prove_with_budget`、`solve_path_with_budget` のいずれかを使う。
 
 ### 予算だけで解く: `VCTAUTO`
 
