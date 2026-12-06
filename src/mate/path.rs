@@ -15,7 +15,7 @@ use super::vct::{
 use crate::board::RowKind::*;
 use crate::board::*;
 
-/// How [`solve_path`] shapes the winning path it reports, for a reader
+/// How [`solve_path`] trims the winning path it reports, for a reader
 /// rather than for the search. The default changes nothing.
 ///
 /// Both may be set: the path is made shortest first, then its redundant
@@ -54,7 +54,7 @@ impl PathOptions {
     }
 }
 
-/// [`solve_with_stats`], with the winning path shaped by `options`.
+/// [`solve_with_stats`], with the winning path trimmed by `options`.
 ///
 /// The answer is the one `solve` gives: the options only change which path
 /// a proof is reported with, and a path they leave is as much a win as the
@@ -115,7 +115,7 @@ pub fn solve_path(
         return solve_with_stats(mode, board, attacker, limits);
     }
     let mut budget = limits.budget();
-    let (outcome, memo_len) = shape(mode, board, attacker, limits, options, &mut budget);
+    let (outcome, memo_len) = solve_trimmed(mode, board, attacker, limits, options, &mut budget);
     let stats = SolveStats {
         nodes: budget.nodes(),
         memo_len,
@@ -128,8 +128,8 @@ pub fn solve_path(
 /// [`solve_with_budget`]. `limits.max_nodes` is ignored in favour of
 /// `budget`.
 ///
-/// The search and the shaping spend the same budget: when it runs out
-/// while the path is being shaped, the path reached so far is reported.
+/// The search and the trimming spend the same budget: when it runs out
+/// while the path is being trimmed, the path reached so far is reported.
 ///
 /// ```
 /// use quintet::board::{Board, Player};
@@ -160,13 +160,13 @@ pub fn solve_path_with_budget(
     if !options.any() || matches!(mode, VCFIDDFS | VCTIDDFS) {
         return solve_with_budget(mode, board, attacker, limits, budget);
     }
-    shape(mode, board, attacker, limits, options, budget).0
+    solve_trimmed(mode, board, attacker, limits, options, budget).0
 }
 
-/// The search and shaping of [`solve_path`] on `budget`, with any option
+/// The search and trimming of [`solve_path`] on `budget`, with any option
 /// set and a mode that searches, and how much the solver's memos hold
 /// afterwards.
-fn shape(
+fn solve_trimmed(
     mode: SolveMode,
     board: &Board,
     attacker: Player,
@@ -190,7 +190,7 @@ fn shape(
     }
     let never = |_: &mut DFSSolver, _: &Board, _: u8, _: &mut NodeBudget| false;
     match mode {
-        VCFDFS => shaped(
+        VCFDFS => trimmed(
             DFSSolver::new(),
             limits.limit,
             vcf,
@@ -201,7 +201,7 @@ fn shape(
         ),
         VCTDFS => {
             let wins = vct_wins(attacker, threat_limit);
-            shaped(
+            trimmed(
                 DFSVCTSolver::new(),
                 limits.limit,
                 vct,
@@ -213,7 +213,7 @@ fn shape(
         }
         VCTPNS => {
             let wins = vct_wins(attacker, threat_limit);
-            shaped(
+            trimmed(
                 PNSVCTSolver::new(),
                 limits.limit,
                 vct,
@@ -225,7 +225,7 @@ fn shape(
         }
         VCTDFPNS => {
             let wins = vct_wins(attacker, threat_limit);
-            shaped(
+            trimmed(
                 DFPNSVCTSolver::new(),
                 limits.limit,
                 vct,
@@ -238,8 +238,8 @@ fn shape(
         VCTAUTO => {
             let mut solver = DFPNSVCTSolver::new();
             match solver.solve_auto_under(board, attacker, budget) {
-                // Shaped under the `threat_limit` the mate was proven under.
-                (Outcome::Proven(mate), Some(threat_limit)) => reshape(
+                // Trimmed under the `threat_limit` the mate was proven under.
+                (Outcome::Proven(mate), Some(threat_limit)) => trim(
                     solver,
                     mate,
                     AUTO_LIMIT,
@@ -261,7 +261,7 @@ fn shape(
 /// whether an attack may be other than a four, and `wins(solver, board,
 /// left, budget)` is the proof check of `drop_redundant_four` after such an
 /// attack.
-fn shaped<S: Solver>(
+fn trimmed<S: Solver>(
     mut solver: S,
     limit: u8,
     state: impl Fn(u8) -> S::State,
@@ -274,13 +274,13 @@ fn shaped<S: Solver>(
     let Outcome::Proven(mate) = outcome else {
         return (outcome, solver.memo_len());
     };
-    reshape(solver, mate, limit, state, options, threats, wins, budget)
+    trim(solver, mate, limit, state, options, threats, wins, budget)
 }
 
 /// The options of [`solve_path`] applied to `mate`, which `solver` proved
-/// at `limit`: see [`shaped`].
+/// at `limit`: see [`trimmed`].
 #[allow(clippy::too_many_arguments)]
-fn reshape<S: Solver>(
+fn trim<S: Solver>(
     mut solver: S,
     mut mate: Mate,
     limit: u8,
@@ -554,7 +554,7 @@ mod tests {
     }
 
     /// With a budget: the same path as [`solve_path`], and a stop while the
-    /// path is shaped keeps the proof, with the path reached.
+    /// path is trimmed keeps the proof, with the path reached.
     #[test]
     fn test_solve_path_with_budget() {
         let board: Board = "F10,G9,G10,G11,H5,H8,J10,K5,L5/D7,D9,D10,E11,I8,J6,J11,L4,L7"
@@ -570,7 +570,7 @@ mod tests {
         assert_eq!(short, expected);
         assert_eq!(budget.nodes(), stats.nodes);
 
-        // Stopped once the plain search has spent its nodes: in the shaping.
+        // Stopped once the plain search has spent its nodes: in the trimming.
         let plain_nodes = solve_path(VCFDFS, &board, Black, limits, PathOptions::new())
             .1
             .nodes;

@@ -70,7 +70,7 @@ slower and some cases time out.
 - `src/mate/` — the solvers. `solve.rs` is the entry point (`solve`,
   `prove`, `SolveMode`) and also holds the integration tests.
   `outcome.rs` is what a search concludes (`Outcome`: proven / disproven /
-  unknown; `Proof`, the answer without the line), and `path.rs` reshapes
+  unknown; `Proof`, the answer without the line), and `path.rs` trims
   a proven path for a reader (`solve_path`, `PathOptions`: shortest,
   without redundant fours). `solver.rs` is the
   `Solver` trait every solver implements (`clear` / `advance_generation` /

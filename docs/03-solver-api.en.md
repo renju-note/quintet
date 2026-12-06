@@ -144,7 +144,7 @@ Both numbers are deterministic: the same arguments give the same numbers on
 every run and machine. So they are what solver changes are compared by, as
 the benchmark does (07).
 
-### Shaping the path: `solve_path`
+### Trimming the path: `solve_path`
 
 ```rust
 pub fn solve_path(mode, board, attacker, limits, options: PathOptions) -> (SolveResult, SolveStats)
@@ -154,9 +154,9 @@ PathOptions::new().with_shortest(true).with_drop_redundant_four(true)
 
 The path a solver reports is the one its search happened to prove, not the
 one a reader wants. `solve_path` is `solve_with_stats` with the path
-reshaped; the answer is the same. `solve_path_with_budget` is
-`solve_with_budget` with the path reshaped: it takes a `NodeBudget` that
-may carry a stop signal (a deadline), and the shaping spends the same
+trimmed; the answer is the same. `solve_path_with_budget` is
+`solve_with_budget` with the path trimmed: it takes a `NodeBudget` that
+may carry a stop signal (a deadline), and the trimming spends the same
 budget.
 
 | Option | What it does | Cost |
