@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.1](https://github.com/renju-note/quintet/compare/v0.13.0...v0.13.1) - 2026-12-06
+
+### Added
+
+- *(path)* add solve_path_with_budget ([#213](https://github.com/renju-note/quintet/pull/213))
+
+### Other
+
+- *(path)* call reshaping the path trimming, not shaping ([#214](https://github.com/renju-note/quintet/pull/214))
+- *(board)* look Shape::at up in a table ([#212](https://github.com/renju-note/quintet/pull/212))
+
 ## [0.13.0](https://github.com/renju-note/quintet/compare/v0.12.0...v0.13.0) - 2026-12-01
 
 ### Added
