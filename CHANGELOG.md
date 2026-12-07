@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.2](https://github.com/renju-note/quintet/compare/v0.13.1...v0.13.2) - 2026-12-07
+
+### Added
+
+- *(path)* drop the defender's redundant counter-fours too ([#216](https://github.com/renju-note/quintet/pull/216))
+
 ## [0.13.1](https://github.com/renju-note/quintet/compare/v0.13.0...v0.13.1) - 2026-12-06
 
 ### Added
