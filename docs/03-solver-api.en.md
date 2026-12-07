@@ -162,12 +162,17 @@ budget.
 | Option | What it does | Cost |
 | --- | --- | --- |
 | `shortest` | Reports the mate proven at the smallest limit the solver proves one: the fewest attacks against the defender's best replies. It bisects between 0 and the limit, asking the path's own length first. | Further searches, including a disproof one limit below the answer |
-| `drop_redundant_four` | Drops, from the first attack on, each four of the attacker's and its block that the path does not need, keeping a drop only if the shorter path still holds when replayed (below). Threats are kept. | A replay per four; a VCT search for each threat after a dropped four |
+| `drop_redundant_four` | Drops each four the path does not need, with its block, keeping a drop only if the shorter path still holds when replayed (below): first the defender's counter-fours against threats, from the last on, then the attacker's fours, from the first on. Threats are kept. | A replay per four; a VCT search for each threat after a dropped four |
 
 - Both may be set: `shortest` runs first.
 - The smallest limit is not always the shortest path. A path from a larger
   limit can show fewer attacks along its one branch while another defence
   needs more.
+- A counter-four is tried only when the attack before it is a threat and
+  its block is not a four. The defence after the block then answers that
+  threat, and is shown in its place.
+- Counter-fours go from the last on: of a run of them, a later one may be
+  a four only with the earlier ones on the board.
 - A replayed path holds when:
   - every forced move (the block of either side's four) is the path's;
   - no side to move has a five to make instead;
@@ -178,7 +183,8 @@ budget.
     closing the path) needs the replay alone;
   - the last attack wins at once.
 - The defences shown are the path's own. After a threat they are one of the
-  defences the proof answers.
+  defences the proof answers: the solver shows the stubbornest, often a
+  counter-four, and after a drop it is the defence that followed it.
 - `shortest` picks another mate; `drop_redundant_four` only shortens the
   path of the one it has. Both together give the shortest paths.
 - The work spends the same budget and is counted in the statistics. When the
@@ -187,9 +193,10 @@ budget.
 - `VCTAUTO`: the options act under the `threat_limit` its mate was proven
   under, and `shortest` bisects between 0 and `AUTO_LIMIT` (255). The
   reserved modes ignore the options.
-- On the `quick` VCT cases with their limits raised by 4, the attacks add up
-  to 464 plain, 374 with `shortest`, 395 with `drop_redundant_four` and 361
+- On the `quick` cases with their limits raised by 4, the attacks add up
+  to 587 plain, 501 with `shortest`, 411 with `drop_redundant_four` and 390
   with both; every path they give still holds (`examples/path_options.rs`).
+  Dropping only the attacker's fours gave 516 and 491.
 
 ### `Outcome` and `SolveResult`
 

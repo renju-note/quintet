@@ -26,10 +26,11 @@ pub struct PathOptions {
     /// the fewest attacks against the defender's best replies. Costs further
     /// searches, on the same budget.
     pub shortest: bool,
-    /// Drop each four of the attacker's, with the block of it, that the
-    /// path does not need: a four that only delays the win. Threats (attacks
-    /// that are not fours) are kept. Checked by replaying the shorter path
-    /// (see [`solve_path`]).
+    /// Drop each four that the path does not need, with the block of it: a
+    /// four of the attacker's that only delays the win, and a counter-four
+    /// of the defender's, played against a threat, that only delays the
+    /// defence. Threats (attacks that are not fours) are kept. Checked by
+    /// replaying the shorter path (see [`solve_path`]).
     pub drop_redundant_four: bool,
 }
 
@@ -69,10 +70,14 @@ impl PathOptions {
 ///   limit, taking a proof to hold at every larger limit and a disproof at
 ///   every smaller one (exact from where decisions carry between limits,
 ///   docs/06-solver-vct §4); it asks the path's own length first.
-/// - `drop_redundant_four` tries, from the first attack on, to drop each
-///   attack that is a four with the defender's block of it, and keeps every
-///   drop after which the path still holds when replayed from the board.
-///   Threats are never dropped. The path holds when:
+/// - `drop_redundant_four` tries to drop each counter-four of the
+///   defender's with the attacker's block of it, from the last on, then,
+///   from the first attack on, each attack that is a four with the
+///   defender's block of it, and keeps every drop after which the path
+///   still holds when replayed from the board. Threats are never dropped.
+///   A counter-four is tried only against a threat and when the block of it
+///   is not a four itself, so that the defence after it is still one
+///   against the threat. The path holds when:
 ///   - every forced move — the block of a four, of either side — is the one
 ///     the path plays, and no side to move has a five to make instead;
 ///   - after every threat later than the dropped four, the attacker is still
@@ -84,8 +89,10 @@ impl PathOptions {
 ///   - the last attack wins at once (fours the defender cannot both block,
 ///     or a block that is a forbidden move).
 ///
-///   The defences shown are the ones the path had. After a threat they are
-///   one defence among those the proof answers.
+///   The defences shown are ones the path had: where a counter-four is
+///   dropped, the threat is answered by the defence that followed the
+///   block of it. After a threat they are one defence among those the proof
+///   answers.
 ///
 /// `VCTAUTO` searches at [`AUTO_LIMIT`], and the options act under the
 /// `threat_limit` its mate was proven under: `shortest` bisects between 0
@@ -341,11 +348,12 @@ fn shortest<S: Solver>(
     (mate, hi)
 }
 
-/// `mate`, proven at `limit`, with every four of the attacker's, and the
-/// block of it, that it does not need dropped, from the first on: see
-/// [`solve_path`]. `threats` says whether an attack may be other than a
-/// four, and `wins(board, left)` whether the attacker, after such an attack
-/// on `board`, wins against every defence with `left` attacks more.
+/// `mate`, proven at `limit`, with every four, and the block of it, that
+/// it does not need dropped: the defender's counter-fours from the last
+/// on, then the attacker's fours from the first on. See [`solve_path`].
+/// `threats` says whether an attack may be other than a four, and
+/// `wins(board, left)` whether the attacker, after such an attack on
+/// `board`, wins against every defence with `left` attacks more.
 fn drop_redundant_fours(
     board: &Board,
     attacker: Player,
@@ -354,10 +362,40 @@ fn drop_redundant_fours(
     threats: bool,
     mut wins: impl FnMut(&Board, u8) -> bool,
 ) -> Mate {
+    // A counter-four answers a threat, so there is none without threats.
+    // From the last on: of a run of them, a later one may be a four only
+    // with the earlier ones on the board. The block of one is never the
+    // last attack, which is the one that wins.
+    let counters = if threats { mate.path.len() } else { 0 };
+    for j in (1..counters.saturating_sub(2)).step_by(2).rev() {
+        // Against a threat (not a four), and the block of it is no four:
+        // the defence after it then answers the threat.
+        if !is_four(board, attacker, &mate.path, j)
+            || is_four(board, attacker, &mate.path, j - 1)
+            || is_four(board, attacker, &mate.path, j + 1)
+        {
+            continue;
+        }
+        let mut path = mate.path.clone();
+        path.drain(j..j + 2);
+        // The threat before it is played on the same board as before: only
+        // the attacks after the block need checking again.
+        if let Some(end) = replay(
+            board,
+            attacker,
+            &path,
+            limit,
+            threats,
+            j.div_ceil(2),
+            &mut wins,
+        ) {
+            mate = Mate::new(end, path);
+        }
+    }
     let mut i = 0;
     // The last attack is the one that wins; it is never dropped.
     while 2 * i + 1 < mate.path.len() {
-        if !is_four(board, attacker, &mate.path, i) {
+        if !is_four(board, attacker, &mate.path, 2 * i) {
             i += 1;
             continue;
         }
@@ -373,21 +411,15 @@ fn drop_redundant_fours(
     mate
 }
 
-/// Whether the `i`-th attack of `path`, played from `board`, makes a four:
-/// the defender's reply to it is forced.
-fn is_four(board: &Board, attacker: Player, path: &[Point], i: usize) -> bool {
+/// Whether the `k`-th move of `path`, played from `board` by the attacker
+/// first, makes a four: the reply to it is forced.
+fn is_four(board: &Board, attacker: Player, path: &[Point], k: usize) -> bool {
+    let side = |j: usize| [attacker, attacker.opponent()][j % 2];
     let mut board = board.clone();
-    for (j, &p) in path[..2 * i].iter().enumerate() {
-        let side = if j % 2 == 0 {
-            attacker
-        } else {
-            attacker.opponent()
-        };
-        board.put(side, p);
+    for (j, &p) in path[..=k].iter().enumerate() {
+        board.put(side(j), p);
     }
-    let attack = path[2 * i];
-    board.put(attacker, attack);
-    board.four_eyes_on(attack, attacker).next().is_some()
+    board.four_eyes_on(path[k], side(k)).next().is_some()
 }
 
 /// How `path` ends if it holds when played from `board` within
@@ -511,6 +543,30 @@ mod tests {
             )),
             "B5,B6,B7"
         );
+    }
+
+    /// A counter-four the path does not need is dropped with its block, the
+    /// last of a run of them first; one whose block is a four is kept.
+    #[test]
+    fn test_drop_redundant_counter_four() {
+        // Black's J8 is an open three. White's O4 and A4 are fours (O1-O4
+        // and A1-A4), blocked at O5 and A5; whatever White plays then, K8
+        // makes the straight four H8-K8.
+        let board: Board = "H8,I8/O1,O2,O3,A1,A2,A3".parse().unwrap();
+        let drop = |mate| drop_redundant_fours(&board, Black, mate, 4, true, |_, _| true);
+        let m = drop(Mate::new(Unknown, points("J8,O4,O5,A4,A5,A15,K8")));
+        assert_eq!(path(&m), "J8,A15,K8");
+        assert!(matches!(m.end, Fours(_, _)));
+        // Without threats, there is no counter-four to drop.
+        let mate = Mate::new(Unknown, points("J8,O4,O5,A15,K8"));
+        let m = drop_redundant_fours(&board, Black, mate, 4, false, |_, _| true);
+        assert_eq!(path(&m), "J8,O4,O5,A15,K8");
+        // Black's block at O5 makes the four O5-O8, which White blocks at
+        // O9: that is no defence against the three, so the pair is kept.
+        let board: Board = "H8,I8,O6,O7,O8/O1,O2,O3".parse().unwrap();
+        let mate = Mate::new(Unknown, points("J8,O4,O5,O9,K8"));
+        let m = drop_redundant_fours(&board, Black, mate, 4, true, |_, _| true);
+        assert_eq!(path(&m), "J8,O4,O5,O9,K8");
     }
 
     /// Without options the call is `solve_with_stats`; a position without a
