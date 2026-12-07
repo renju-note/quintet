@@ -69,7 +69,7 @@ dependencies = [
 
 [[package]]
 name = "quintet"
-version = "0.13.1"
+version = "0.13.2"
 dependencies = [
  "lru",
  "wasm-bindgen",
