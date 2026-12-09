@@ -28,6 +28,7 @@
 //! [`VCTState::threat_defences`] lists the moves worth trying against a
 //! threat that was found, for a caller that wants to defend.
 
+mod attack;
 mod budget;
 mod game;
 #[allow(clippy::module_inception)]
@@ -41,6 +42,7 @@ mod state;
 mod vcf;
 mod vct;
 
+pub use attack::{solve_attack, solve_attack_with_budget};
 pub use budget::NodeBudget;
 pub use game::End;
 pub use mate::Mate;

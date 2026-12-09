@@ -439,6 +439,18 @@ What reuse gives:
   share the solver's tables. It is empty when the root needs no attack: a
   VCF (which proves the root before attacks are generated), a five the
   defender has made, or a limit of 0.
+- **Is there a mate that starts with this attack?** A caller walking a
+  mate whose attacker plays another move asks whether that move still
+  wins. `solve_attack(mode, &board, attacker, attack, limits, options)`
+  (and `solve_attack_with_budget`) answers as `solve_path` does, for the
+  mates whose first move is `attack`; the path starts with it, and
+  `limit` counts it. An occupied point, a forbidden move of Black's or a
+  move that leaves the defender a five is `Disproven`; a move that makes
+  five is `Proven` at once. Otherwise the defender is to move after it,
+  and the VCT modes search `VCTState::defending` with `VCTSolver::search`
+  (`VCTAUTO` in the rounds of `solve_auto`), while `VCFDFS` takes the
+  block of the four `attack` must make and a VCF after it. `options`
+  never drop `attack` itself.
 - **What does an unfinished search know?** After any search,
   `VCTSolver::root_report()` returns, decided or not, the root's proof and
   disproof numbers and, for each of the root's moves, its status
@@ -513,8 +525,9 @@ caller driving `VCTSolver::search` by hand needs it.
 | Know which defences to try | `VCTState::threat_defences(&mate)` |
 | Know which moves stop a VCT, move by move | `VCTSolver::proof_tree` after the solve, then `ProofTree::zone` and `VCTSolver::proves` per move |
 | Know every winning first move | `VCTSolver::solve_attacks` |
+| Get the mate that starts with a given attack | `solve_attack`, `solve_attack_with_budget` |
 | Read each root move's pn, dn and nodes, decided or not | `VCTSolver::root_report` after any search |
 | Ask the same of each defence | `VCTState::defending`, `VCTSolver::search`, then `root_report` |
 | Know whether the last move was a threat | `VCFState::from_board` with its player to move, then `DFSSolver::prove` |
 | Read the winning line from JS | `wasm::solve` returns the path as `u8` point codes ([02 §1](02-board-implementation.en.md#section-1)); `decode_x` / `decode_y` |
-| Add a solve mode | `SolveMode`, its `TryFrom<u8>` and `FromStr`, and the `match` in `ask` (`solve.rs`) |
+| Add a solve mode | `SolveMode`, its `TryFrom<u8>` and `FromStr`, and the `match`es in `ask` (`solve.rs`, `attack.rs`) |

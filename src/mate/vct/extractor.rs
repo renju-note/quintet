@@ -28,6 +28,16 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         self.extract_attacks(state, budget)
     }
 
+    /// [`Self::extract`] for a proven root with the defender to move
+    /// ([`VCTState::defending`]): the line starts with the defence.
+    pub(crate) fn extract_defending(
+        &mut self,
+        state: &mut VCTState,
+        budget: &mut NodeBudget,
+    ) -> Option<Mate> {
+        self.extract_defences(state, budget)
+    }
+
     /// The first move of the line [`Self::extract`] would recover, without
     /// the rest: `state` is a proven root, the attacker to move.
     pub(crate) fn first_move(

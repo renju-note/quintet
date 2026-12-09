@@ -72,7 +72,8 @@ slower and some cases time out.
   `outcome.rs` is what a search concludes (`Outcome`: proven / disproven /
   unknown; `Proof`, the answer without the line), and `path.rs` trims
   a proven path for a reader (`solve_path`, `PathOptions`: shortest,
-  without redundant fours). `solver.rs` is the
+  without redundant fours); `attack.rs` asks for a mate that starts with
+  a given attack (`solve_attack`). `solver.rs` is the
   `Solver` trait every solver implements (`clear` / `advance_generation` /
   `memo_len`, with `solve` and `prove` provided on top; sealed: the state
   type and `search_path` are in the crate-private `sealed::Search`),
