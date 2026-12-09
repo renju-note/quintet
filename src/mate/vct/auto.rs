@@ -109,6 +109,21 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         attacker: Player,
         budget: &mut NodeBudget,
     ) -> Option<VCTState> {
+        self.search_auto_from(
+            |threat_limit| VCTState::from_board(board, attacker, AUTO_LIMIT, threat_limit),
+            budget,
+        )
+    }
+
+    /// The rounds of [`Self::solve_auto`] on the roots `root` builds for each
+    /// `threat_limit` (with the attacker or the defender to move), in one new
+    /// generation: the root of the first search that proved a VCT, `None` if
+    /// none did.
+    pub(crate) fn search_auto_from(
+        &mut self,
+        root: impl Fn(u8) -> VCTState,
+        budget: &mut NodeBudget,
+    ) -> Option<VCTState> {
         self.advance_generation();
         let mut disproven = [false; AUTO_THREAT_LIMITS.len()];
         let mut slice = AUTO_FIRST_SLICE;
@@ -120,7 +135,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
                 if budget.is_exhausted() {
                     return None;
                 }
-                let mut state = VCTState::from_board(board, attacker, AUTO_LIMIT, threat_limit);
+                let mut state = root(threat_limit);
                 let mut part = budget.slice(slice.saturating_mul(AUTO_SLICE_SHARES[i]));
                 let proven = self.search(&mut state, &mut part);
                 budget.absorb(&part);

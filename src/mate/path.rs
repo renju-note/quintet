@@ -300,7 +300,12 @@ fn trim<S: Solver>(
     let root = state(limit);
     let mut proven_at = limit;
     if options.shortest {
-        (mate, proven_at) = shortest(&mut solver, mate, limit, &state, budget);
+        (mate, proven_at) = shortest(
+            mate,
+            limit,
+            |limit, budget| solver.solve(&mut state(limit), budget),
+            budget,
+        );
     }
     if options.drop_redundant_four {
         let board = root.game().board();
@@ -310,23 +315,23 @@ fn trim<S: Solver>(
             mate,
             proven_at,
             threats,
+            0,
             |b, left| !budget.is_exhausted() && wins(&mut solver, b, left, budget),
         );
     }
     (Outcome::Proven(mate), solver.memo_len())
 }
 
-/// The smallest limit at which `solver` proves a mate, at most `limit`
+/// The smallest limit at which `solve_at` proves a mate, at most `limit`
 /// where `mate` was proven, and the path it proves there, found by
 /// bisection: a proof at one limit is taken to hold at every larger one, a
 /// disproof at every smaller one. The first limit asked is the path's own
 /// number of attacks, which is the answer more often than not. Stops where
 /// it is when the budget runs out.
-fn shortest<S: Solver>(
-    solver: &mut S,
+pub(super) fn shortest(
     mut mate: Mate,
     limit: u8,
-    state: impl Fn(u8) -> S::State,
+    mut solve_at: impl FnMut(u8, &mut NodeBudget) -> Outcome<Mate>,
     budget: &mut NodeBudget,
 ) -> (Mate, u8) {
     // Proven at `hi`, not at `lo`.
@@ -339,7 +344,7 @@ fn shortest<S: Solver>(
             lo + (hi - lo) / 2
         };
         first = false;
-        match solver.solve(&mut state(mid), budget) {
+        match solve_at(mid, budget) {
             Outcome::Proven(shorter) => (mate, hi) = (shorter, mid),
             Outcome::Disproven => lo = mid,
             Outcome::Unknown => break,
@@ -353,13 +358,15 @@ fn shortest<S: Solver>(
 /// on, then the attacker's fours from the first on. See [`solve_path`].
 /// `threats` says whether an attack may be other than a four, and
 /// `wins(board, left)` whether the attacker, after such an attack on
-/// `board`, wins against every defence with `left` attacks more.
-fn drop_redundant_fours(
+/// `board`, wins against every defence with `left` attacks more. The first
+/// `kept` attacks are never dropped (the counter-fours after them may be).
+pub(super) fn drop_redundant_fours(
     board: &Board,
     attacker: Player,
     mut mate: Mate,
     limit: u8,
     threats: bool,
+    kept: usize,
     mut wins: impl FnMut(&Board, u8) -> bool,
 ) -> Mate {
     // A counter-four answers a threat, so there is none without threats.
@@ -392,7 +399,7 @@ fn drop_redundant_fours(
             mate = Mate::new(end, path);
         }
     }
-    let mut i = 0;
+    let mut i = kept;
     // The last attack is the one that wins; it is never dropped.
     while 2 * i + 1 < mate.path.len() {
         if !is_four(board, attacker, &mate.path, 2 * i) {
@@ -526,7 +533,7 @@ mod tests {
         // makes the straight four H8-K8 on its own.
         let board: Board = "H8,I8,J8,B2,B3,B4/B1,O15,N15".parse().unwrap();
         let mate = Mate::new(Unknown, points("B5,B6,K8"));
-        let m = drop_redundant_fours(&board, Black, mate, 2, false, |_, _| false);
+        let m = drop_redundant_fours(&board, Black, mate, 2, false, 0, |_, _| false);
         assert_eq!(path(&m), "K8");
         assert!(matches!(m.end, Fours(_, _)));
         // A path that needs its first four keeps it: without B5 there is no
@@ -539,6 +546,7 @@ mod tests {
                 mate,
                 2,
                 false,
+                0,
                 |_, _| false
             )),
             "B5,B6,B7"
@@ -553,19 +561,19 @@ mod tests {
         // and A1-A4), blocked at O5 and A5; whatever White plays then, K8
         // makes the straight four H8-K8.
         let board: Board = "H8,I8/O1,O2,O3,A1,A2,A3".parse().unwrap();
-        let drop = |mate| drop_redundant_fours(&board, Black, mate, 4, true, |_, _| true);
+        let drop = |mate| drop_redundant_fours(&board, Black, mate, 4, true, 0, |_, _| true);
         let m = drop(Mate::new(Unknown, points("J8,O4,O5,A4,A5,A15,K8")));
         assert_eq!(path(&m), "J8,A15,K8");
         assert!(matches!(m.end, Fours(_, _)));
         // Without threats, there is no counter-four to drop.
         let mate = Mate::new(Unknown, points("J8,O4,O5,A15,K8"));
-        let m = drop_redundant_fours(&board, Black, mate, 4, false, |_, _| true);
+        let m = drop_redundant_fours(&board, Black, mate, 4, false, 0, |_, _| true);
         assert_eq!(path(&m), "J8,O4,O5,A15,K8");
         // Black's block at O5 makes the four O5-O8, which White blocks at
         // O9: that is no defence against the three, so the pair is kept.
         let board: Board = "H8,I8,O6,O7,O8/O1,O2,O3".parse().unwrap();
         let mate = Mate::new(Unknown, points("J8,O4,O5,O9,K8"));
-        let m = drop_redundant_fours(&board, Black, mate, 4, true, |_, _| true);
+        let m = drop_redundant_fours(&board, Black, mate, 4, true, 0, |_, _| true);
         assert_eq!(path(&m), "J8,O4,O5,O9,K8");
     }
 
