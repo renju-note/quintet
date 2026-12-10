@@ -377,3 +377,43 @@ On the benchmark (07), against 2:
 - Deeper is dearer twice over: the defender's VCF costs more to search, and
   `transfer_floor` (`DEFENDER_VCF_DEPTH + 1`) keeps decisions from carrying
   between limits below it (06 §4).
+
+<a id="weak-dn"></a>
+
+### Weak disproof numbers at OR nodes
+
+An OR node's dn was the sum of its children's. It is now `WeakSum`
+(06 §4): the largest child's dn plus one per other open child, the rule
+of weak proof-number search (Ueda et al., 2008).
+
+Why: the sum counts a position once for every path to it. In
+`vct_auto_long` the root's dn reached `u32::MAX` with no child decided
+(one child alone had 2.9 × 10⁹).
+
+Where to use it, on `vct_long_later` (`vct_dfpns`, limit 10):
+
+| OR dn | AND pn | Nodes |
+| --- | --- | --- |
+| sum | sum | 6.0M |
+| weak | weak | not proven within 30M |
+| sum | weak | not proven within 30M |
+| **weak** | **sum** | 6.3M |
+
+On the benchmark (07), against the sums (expected lines replaced by
+`proven`, so that cases whose line changed count too):
+
+| Set | Nodes | Time |
+| --- | --- | --- |
+| Default set without `auto` (108 cases) | −35.4% | −39% |
+| `--all` but `vct_auto_long` and `vct_long` (129 cases) | −3.9% | −5.7% |
+| `vct_auto_long` | 484M → 304M (−37%) | |
+
+- Most of the gain is on the larger cases: `vct_small_but_long` −63%,
+  `vct_auto_fukumi` −57%, `vct_game_white_l11_2_short` −51%.
+- Slower: `vct_unstable` 31.6M → 48.5M (+54%), which takes back most of
+  the gain on `--all`; `vct_auto_game_black_l08_2` +48%; `vct_long`
+  98M → 135M (+37%).
+- 20 cases found another line. Each passed `examples/verify_path.rs`.
+- The df-pn child threshold changed with it (06 §5): the textbook
+  `threshold.dn - node.dn + best_child.dn` sends a child back too soon
+  when another child's dn is the largest.

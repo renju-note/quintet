@@ -283,11 +283,13 @@ pub const MAX_OPEN: u32 = INF - 1;
 | `PnDn::unexpanded_defence(n, limit)` | `(n, 1)` | OR ノードの未展開の子（受け方の手番）の初期値。`n` = その攻め手の見積もり（[§3](#section-3)）。 |
 | `PnDn::unexpanded_attack(n, limit)` | `(1, n)` | AND ノードの未展開の子（攻め方の手番）の初期値。`n` = その受け手の見積もり。 |
 
-子の合成は 2 通りである（和は `MAX_OPEN` で頭打ち）。
+子の合成は 2 通りである（どちらも `MAX_OPEN` で頭打ち）。
 
-- **OR** ノード: `min_pn_sum_dn`。証明のコストは最も安い子の分（pn の最小）。反証にはすべての子の反証が必要（dn の和）。
-- **AND** ノード: `min_dn_sum_pn`。その鏡像。
-- `INF` は決着を意味するので、未決着のノードの和が `INF` に届いてはならない。決着したノードには選択器が自分で `INF` を入れる（[§5](#section-5)）。
+- **OR** ノード（`select_attack`）: 証明のコストは最も安い子の分（pn の最小）。反証にはすべての子の反証が必要で、dn は `WeakSum`、つまり子の dn の最大値に、ほかの未決着の子 1 つにつき 1 を足したもの。
+- **AND** ノード: `min_dn_sum_pn`。dn の最小と pn の和。
+- dn を和にしない理由: 和は、ある局面をそこへの経路の数だけ数える。同じ局面には攻め手の順序を変えて何通りも着くので、和は数十億に膨らんだ（`vct_auto_long`）。`WeakSum` は weak proof-number search（Ueda ら, 2008）の規則である。何が変わったかは [08](08-performance.ja.md#weak-dn) を参照。
+- AND 側は和のまま: そこで弱い証明数を使うと、得より損がはるかに大きかった。
+- `INF` は決着を意味するので、未決着のノードの数値が `INF` に届いてはならない。決着したノードには選択器が自分で `INF` を入れる（[§5](#section-5)）。
 - 理由: 和は実際に届く。`vct_auto_long` では、決着した子が一つもないまま根の反証数の和が `INF` に達した。根の閾値は `INF` なので探索はそこで止まり、呼び出し側は未決着の根を反証と読んだ。そのため `vct_auto` はその `threat_limit` を二度と試さなかった。
 
 根から、OR ノードでは最小の `pn`、AND ノードでは最小の `dn` の子をたどると、結果が根を最も動かす葉（**最有望ノード**）に着く。選択器はこれをたどる（[§5](#section-5)）。
@@ -352,10 +354,11 @@ search_defences(state, threshold):             # AND ノード、受け方の手
 
 | フィールド | 内容 |
 | --- | --- |
-| `node` | このノード自身の数値。子に対する `min_pn_sum_dn`。表にない子は `unexpanded_defence(estimate)` とみなす（[§3](#section-3)。強制手なら `1`）。 |
+| `node` | このノード自身の数値。子の pn の最小と、`WeakSum` の dn（[§4](#section-4)）。表にない子は `unexpanded_defence(estimate)` とみなす（[§3](#section-3)。強制手なら `1`）。 |
 | `best` | `pn` が最小の子（最有望の子）。候補の中での位置。 |
 | `unvisited` | `best` がまだ表にないか。一度も探索されていない。 |
 | `best_child`、`second_child` | 最良と 2 番目の子の数値。 |
+| `rest` | `best` 以外の子がノードの dn に足す分（`WeakSum::rest`: ほかの未決着の子 1 つにつき 1）。AND ノードでは、pn の和から `best` の分を引いたもの。 |
 
 - 証明済みの子があれば、`node` はその場で `(0, INF)` になる。
 - `select_defence` は、その鏡像である。最小の `dn` を選び、`min_dn_sum_pn` を使う。表にない子は `unexpanded_attack(estimate)` とみなす。`node.limit` は `limit − 1`。
@@ -431,10 +434,14 @@ df-pn（Nagai & Imai, 2002）の OR ノードの子の閾値は次の式であ�
 
 ```text
 pn = min(threshold.pn, second_child.pn + 1 + second_child.pn / 8)
-dn = threshold.dn - node.dn + best_child.dn
+dn = threshold.dn - rest
 ```
 
 AND ノードでは、`pn` と `dn` を入れ替える。
+
+- `rest` は `Selection::rest`、ほかの子が足す分である。
+- 和なら、`threshold.dn - rest` は教科書どおりの `threshold.dn - node.dn + best_child.dn` と同じ。
+- `WeakSum` では、子が最大になればノードの dn は `best_child.dn + rest` なので、子は `threshold.dn - rest` まで伸ばせる。教科書の式では、ほかの子の dn のほうが大きいあいだ、子が早く戻りすぎる。
 
 `second_child.pn / 8` の余裕は、ε = 1/8 の「1 + ε トリック」（Pawlewicz & Lew, 2006）である。
 
