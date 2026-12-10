@@ -413,7 +413,7 @@ On the benchmark (07), against the sums (expected lines replaced by
 - Slower: `vct_unstable` 31.6M → 48.5M (+54%), which takes back most of
   the gain on `--all`; `vct_auto_game_black_l08_2` +48%; `vct_long`
   98M → 135M (+37%).
-- 20 cases found another line. Each passed `examples/verify_path.rs`.
+- 22 cases found another line. Each passed `examples/verify_path.rs`.
 - The df-pn child threshold changed with it (06 §5): the textbook
   `threshold.dn - node.dn + best_child.dn` sends a child back too soon
   when another child's dn is the largest.

@@ -355,5 +355,5 @@ OR ノードの dn は子の dn の和だった。いまは `WeakSum`（06 §4�
 
 - 効果の大半は大きいケースにある: `vct_small_but_long` −63%、`vct_auto_fukumi` −57%、`vct_game_white_l11_2_short` −51%。
 - 遅くなったもの: `vct_unstable` 31.6M → 48.5M（+54%）。これが `--all` での効果の大半を打ち消す。ほかに `vct_auto_game_black_l08_2` +48%、`vct_long` 98M → 135M（+37%）。
-- 20 ケースで手順が変わった。どれも `examples/verify_path.rs` を通る。
+- 22 ケースで手順が変わった。どれも `examples/verify_path.rs` を通る。
 - df-pn の子の閾値もあわせて変えた（06 §5）。教科書の `threshold.dn - node.dn + best_child.dn` では、ほかの子の dn が最大のとき、子が早く戻りすぎる。
