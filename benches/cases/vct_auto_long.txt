@@ -6,6 +6,8 @@
 # are ignored. Found under threat_limit 2, at 15 attacks, in about 480M
 # nodes. Before the fix of the overflowing proof numbers, the search under
 # threat_limit 2 stopped with its root open and was read as a disproof.
+# verify_path fails it (K8,H11 needs more than 1M nodes of vct_auto); the
+# path passes as a vct_dfpns case at limit 15, threat_limit 2.
 mode: vct_auto
 attacker: o
 limit: 255
