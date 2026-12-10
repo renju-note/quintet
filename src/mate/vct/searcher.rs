@@ -337,13 +337,14 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         let mut node = PnDn::disproven(limit);
         let mut best_child = PnDn::disproven(limit);
         let mut second_child = PnDn::disproven(limit);
-        let mut weak = Weak::default();
+        let mut dn = WeakSum::default();
         for (i, (attack, &maybe_child)) in attacks.iter().zip(children).enumerate() {
             let child = maybe_child.unwrap_or(PnDn::unexpanded_defence(attack.estimate, limit));
-            node = node.min_pn_sum_dn(child);
-            if WEAK_OR {
-                node.dn = weak.add(child.dn);
-            }
+            node = PnDn::new(
+                node.pn.min(child.pn),
+                dn.add(child.dn),
+                node.limit.min(child.limit),
+            );
             if child.pn < best_child.pn {
                 best = i;
                 unvisited = maybe_child.is_none();
@@ -357,11 +358,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
                 break;
             }
         }
-        let rest = if WEAK_OR {
-            weak.open.saturating_sub(1)
-        } else {
-            node.dn.saturating_sub(best_child.dn)
-        };
+        let rest = dn.rest();
         Selection {
             best,
             unvisited,
@@ -380,13 +377,9 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         let mut node = PnDn::proven(limit - 1);
         let mut best_child = PnDn::proven(limit - 1);
         let mut second_child = PnDn::proven(limit - 1);
-        let mut weak = Weak::default();
         for (i, (defence, &maybe_child)) in defences.iter().zip(children).enumerate() {
             let child = maybe_child.unwrap_or(PnDn::unexpanded_attack(defence.estimate, limit - 1));
             node = node.min_dn_sum_pn(child);
-            if WEAK_AND {
-                node.pn = weak.add(child.pn);
-            }
             if child.dn < best_child.dn {
                 best = i;
                 unvisited = maybe_child.is_none();
@@ -400,11 +393,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
                 break;
             }
         }
-        let rest = if WEAK_AND {
-            weak.open.saturating_sub(1)
-        } else {
-            node.pn.saturating_sub(best_child.pn)
-        };
+        let rest = node.pn.saturating_sub(best_child.pn);
         Selection {
             best,
             unvisited,
@@ -417,30 +406,6 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
 
     fn exceeds_threshold(node: PnDn, threshold: PnDn) -> bool {
         node.pn >= threshold.pn || node.dn >= threshold.dn
-    }
-}
-
-const WEAK_OR: bool = true;
-const WEAK_AND: bool = false;
-
-/// max + (open children - 1)
-#[derive(Default)]
-struct Weak {
-    max: u32,
-    open: u32,
-}
-
-impl Weak {
-    fn add(&mut self, n: u32) -> u32 {
-        if n > 0 {
-            self.max = self.max.max(n);
-            self.open += 1;
-        }
-        if self.open == 0 {
-            0
-        } else {
-            self.max.saturating_add(self.open - 1).min(MAX_OPEN)
-        }
     }
 }
 
@@ -458,8 +423,10 @@ pub struct Selection {
     pub best_child: PnDn,
     /// The numbers of the second-most-proving child.
     pub second_child: PnDn,
-    /// What the other children add to the parent's summed number (dn at
-    /// an OR node, pn at an AND node).
+    /// What the children other than `best` add to the parent's number on
+    /// the side that combines them all: dn at an OR node ([`WeakSum::rest`]),
+    /// pn at an AND node (the sum less `best`'s). The df-pn threshold of
+    /// `best` is the parent's less this.
     pub rest: u32,
 }
 
@@ -499,18 +466,44 @@ mod tests {
         Ok(())
     }
 
-    /// Children whose disproof numbers add up past `INF` leave the attacker's
-    /// node open, under the root's threshold: a sum of `INF` would end the
+    /// An attacker's node takes its largest child's disproof number plus one
+    /// per other open child, not their sum, and stays open under the root's
+    /// threshold however large they are: a number of `INF` would end the
     /// search there with nothing decided (`vct_auto_long`).
     #[test]
-    fn test_a_root_with_huge_disproof_numbers_stays_open() -> Result<(), String> {
+    fn test_an_attackers_node_takes_weak_disproof_numbers() -> Result<(), String> {
         let attacks = [
             Candidate::new("H8".parse::<Point>()?, 1),
             Candidate::new("I8".parse::<Point>()?, 1),
+            Candidate::new("J8".parse::<Point>()?, 1),
         ];
-        let child = Some(PnDn::new(40, INF / 2 + 1, 5));
-        let selection = DFPNSVCTSolver::select_attack(6, &attacks, &[child, child]);
-        assert_eq!(selection.node, PnDn::new(40, MAX_OPEN, 5));
+        let children = [
+            Some(PnDn::new(40, MAX_OPEN, 5)),
+            Some(PnDn::new(30, 7, 6)),
+            Some(PnDn::disproven(5)),
+        ];
+        let selection = DFPNSVCTSolver::select_attack(6, &attacks, &children);
+        assert_eq!(selection.node, PnDn::new(30, MAX_OPEN, 5));
+        assert_eq!(selection.best, 1);
+        assert_eq!(selection.rest, 1);
+        assert!(!DFPNSVCTSolver::exceeds_threshold(
+            selection.node,
+            PnDn::no_threshold()
+        ));
+        Ok(())
+    }
+
+    /// A defender's node still sums its children's proof numbers, up to
+    /// `MAX_OPEN`, so it stays open under the root's threshold.
+    #[test]
+    fn test_a_defenders_node_with_huge_proof_numbers_stays_open() -> Result<(), String> {
+        let defences = [
+            Candidate::new("H8".parse::<Point>()?, 1),
+            Candidate::new("I8".parse::<Point>()?, 1),
+        ];
+        let child = Some(PnDn::new(INF / 2 + 1, 40, 5));
+        let selection = DFPNSVCTSolver::select_defence(6, &defences, &[child, child]);
+        assert_eq!(selection.node, PnDn::new(MAX_OPEN, 40, 5));
         assert!(!DFPNSVCTSolver::exceeds_threshold(
             selection.node,
             PnDn::no_threshold()
