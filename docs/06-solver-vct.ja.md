@@ -267,6 +267,7 @@ pub struct Candidate { pub point: Point, pub estimate: u32 }
 ```rust
 pub struct PnDn { pub pn: u32, pub dn: u32, pub limit: u8 }
 pub const INF: u32 = u32::MAX;
+pub const MAX_OPEN: u32 = INF - 1;
 ```
 
 - `pn`（**証明数**）: 攻め方がこのノードを証明するために、少なくともあと何個の葉を勝つ必要があるかを表す。
@@ -282,10 +283,12 @@ pub const INF: u32 = u32::MAX;
 | `PnDn::unexpanded_defence(n, limit)` | `(n, 1)` | OR ノードの未展開の子（受け方の手番）の初期値。`n` = その攻め手の見積もり（[§3](#section-3)）。 |
 | `PnDn::unexpanded_attack(n, limit)` | `(1, n)` | AND ノードの未展開の子（攻め方の手番）の初期値。`n` = その受け手の見積もり。 |
 
-子の合成は 2 通りである（和は飽和加算）。
+子の合成は 2 通りである（和は `MAX_OPEN` で頭打ち）。
 
 - **OR** ノード: `min_pn_sum_dn`。証明のコストは最も安い子の分（pn の最小）。反証にはすべての子の反証が必要（dn の和）。
 - **AND** ノード: `min_dn_sum_pn`。その鏡像。
+- `INF` は決着を意味するので、未決着のノードの和が `INF` に届いてはならない。決着したノードには選択器が自分で `INF` を入れる（[§5](#section-5)）。
+- 理由: 和は実際に届く。`vct_auto_long` では、決着した子が一つもないまま根の反証数の和が `INF` に達した。根の閾値は `INF` なので探索はそこで止まり、呼び出し側は未決着の根を反証と読んだ。そのため `vct_auto` はその `threat_limit` を二度と試さなかった。
 
 根から、OR ノードでは最小の `pn`、AND ノードでは最小の `dn` の子をたどると、結果が根を最も動かす葉（**最有望ノード**）に着く。選択器はこれをたどる（[§5](#section-5)）。
 

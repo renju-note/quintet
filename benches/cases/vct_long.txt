@@ -1,0 +1,25 @@
+# vct_auto_long at its shortest limit: Black's VCT needs 12 attacks
+# (threat_limit 2), starting with K8.
+# Moves: H8,H9,I6,F7,I8,G8,I10,D7,I9,I7,G7,J10,H5,G4,E6,F6,F8,J8,H6,I5,J9,K10
+mode: vct_dfpns
+attacker: o
+limit: 12
+threat_limit: 2
+tags: vct proven slow heavy
+expect: K8,H11,K6,J6,J7,L9,L7,M6,L5,M4,L4,L8,K7,K4,H7,H4,K5,K9,M7,N7,L6,L3,J4
+board:
+. . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . .
+. . . . . . . . o x x . . . .
+. . . . . . . x o o . . . . .
+. . . . . o x o o x . . . . .
+. . . x . x o . x . . . . . .
+. . . . o x . o o . . . . . .
+. . . . . . . o x . . . . . .
+. . . . . . x . . . . . . . .
+. . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . .
