@@ -418,6 +418,7 @@ pub struct Selection {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use crate::board::Player::Black;
     use crate::board::{Board, Point};
     use crate::mate::budget::NodeBudget;
@@ -448,6 +449,25 @@ mod tests {
         assert_eq!(solver.attacker_table.lookup_next(state, Some(h8)), None);
         // It is kept by the move instead.
         assert!(solver.forbidden_attacks.get(state.move_key(h8)).is_some());
+        Ok(())
+    }
+
+    /// Children whose disproof numbers add up past `INF` leave the attacker's
+    /// node open, under the root's threshold: a sum of `INF` would end the
+    /// search there with nothing decided (`vct_auto_long`).
+    #[test]
+    fn test_a_root_with_huge_disproof_numbers_stays_open() -> Result<(), String> {
+        let attacks = [
+            Candidate::new("H8".parse::<Point>()?, 1),
+            Candidate::new("I8".parse::<Point>()?, 1),
+        ];
+        let child = Some(PnDn::new(40, INF / 2 + 1, 5));
+        let selection = DFPNSVCTSolver::select_attack(6, &attacks, &[child, child]);
+        assert_eq!(selection.node, PnDn::new(40, MAX_OPEN, 5));
+        assert!(!DFPNSVCTSolver::exceeds_threshold(
+            selection.node,
+            PnDn::no_threshold()
+        ));
         Ok(())
     }
 }

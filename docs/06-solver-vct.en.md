@@ -310,6 +310,7 @@ The list may repeat a point; `sorted_defences` keeps only the first.
 ```rust
 pub struct PnDn { pub pn: u32, pub dn: u32, pub limit: u8 }
 pub const INF: u32 = u32::MAX;
+pub const MAX_OPEN: u32 = INF - 1;
 ```
 
 - `pn`, the **proof number**: the fewest leaves still to be won to prove
@@ -326,12 +327,19 @@ pub const INF: u32 = u32::MAX;
 | `PnDn::unexpanded_defence(n, limit)` | `(n, 1)` | First guess for an unexpanded child of an OR node (defender to move); `n` = the attack's estimate ([§3](#section-3)). |
 | `PnDn::unexpanded_attack(n, limit)` | `(1, n)` | First guess for an unexpanded child of an AND node (attacker to move); `n` = the defence's estimate. |
 
-Children combine in two ways, with saturating sums:
+Children combine in two ways, with sums that stop at `MAX_OPEN`:
 
 - `min_pn_sum_dn` at an **OR** node: proving it costs as much as its
   cheapest child (min pn); disproving it means disproving every child
   (sum dn).
 - `min_dn_sum_pn` at an **AND** node: the mirror image.
+- `INF` means decided, so an open node's sum must not reach it. The
+  selectors set `INF` themselves for a decided node ([§5](#section-5)).
+- Why: the sums do reach it. In `vct_auto_long` the root's disproof
+  number added up to `INF` with no child decided. Against the root's
+  threshold, `INF`, the search stopped there, and the caller read the
+  open root as a disproof. `vct_auto` then never asked that
+  `threat_limit` again.
 
 - From the root, taking the smallest `pn` at OR nodes and the smallest `dn`
   at AND nodes leads to the leaf whose result would change the root most:

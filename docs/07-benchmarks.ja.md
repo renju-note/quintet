@@ -220,7 +220,7 @@ cargo run --release --example verify_path -- benches/cases/*.txt
 - `limit` は五の前の攻め方の手数を数える。`vct_auto` のケースには上限がない（`AUTO_LIMIT`）。手順から外れた防手には、`vct_auto` 自身で、1 回あたり 1M ノードまで追い詰めを探す。
 - `vcf` モードでは、攻め手はすべて四でなければならず、四追いだけを探す。
 - 一度証明した局面は確かめ直さない。メモは Zobrist ハッシュと limit をキーにする。
-- 手間: `heavy` 以外のケースはすべて通り、ほとんどは 1 秒以内に終わる。最も遅いのは `vct_game_white_l14_1`（2.4M ノード、40 万回の探索で 18 秒）と `vct_game_white_l11_1`（104k ノードで 11 秒）。手順のある `heavy` のケースも、それぞれ 50 秒以内に通る。
+- 手間: `heavy` 以外のケースはすべて通り、ほとんどは 1 秒以内に終わる。最も遅いのは `vct_game_white_l14_1`（2.4M ノード、40 万回の探索で 18 秒）と `vct_game_white_l11_1`（104k ノードで 11 秒）。手順のある `heavy` のケースも、それぞれ 50 秒以内に通る。ただし `vct_auto_long` は例外で、手順外の `K8,H11` が `vct_auto` の 1M ノードでは足りない。その手順は、limit 15、`threat_limit` 2 の `vct_dfpns` のケースとしてなら通る。
 - テスト（`cargo test --release --example verify_path`。`cargo test` でも走る）は、期待される手順が通り、壊した手順が失敗することを確かめる。
 
 <a id="section-5"></a>

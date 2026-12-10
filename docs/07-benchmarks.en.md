@@ -264,7 +264,9 @@ cargo run --release --example verify_path -- benches/cases/*.txt
 - Cost: every case outside `heavy` passes, most within a second.
   The slowest are `vct_game_white_l14_1` (2.4M nodes, 400k solves, 18 s)
   and `vct_game_white_l11_1` (104k nodes, 11 s). The `heavy` cases with
-  a path pass too, within 50 s each.
+  a path pass too, within 50 s each, but for `vct_auto_long`: off its
+  path, `K8,H11` needs more than the 1M nodes of `vct_auto`. Its path
+  passes as a `vct_dfpns` case at limit 15, `threat_limit` 2.
 - Its tests (`cargo test --release --example verify_path`, also run by
   `cargo test`) check that expected paths pass and that corrupted ones
   fail.
