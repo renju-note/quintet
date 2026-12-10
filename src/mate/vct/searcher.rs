@@ -341,7 +341,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         for (i, (attack, &maybe_child)) in attacks.iter().zip(children).enumerate() {
             let child = maybe_child.unwrap_or(PnDn::unexpanded_defence(attack.estimate, limit));
             node = node.min_pn_sum_dn(child);
-            if WEAK {
+            if WEAK_OR {
                 node.dn = weak.add(child.dn);
             }
             if child.pn < best_child.pn {
@@ -357,12 +357,18 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
                 break;
             }
         }
+        let rest = if WEAK_OR {
+            weak.open.saturating_sub(1)
+        } else {
+            node.dn.saturating_sub(best_child.dn)
+        };
         Selection {
             best,
             unvisited,
             node,
             best_child,
             second_child,
+            rest,
         }
     }
 
@@ -378,7 +384,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         for (i, (defence, &maybe_child)) in defences.iter().zip(children).enumerate() {
             let child = maybe_child.unwrap_or(PnDn::unexpanded_attack(defence.estimate, limit - 1));
             node = node.min_dn_sum_pn(child);
-            if WEAK {
+            if WEAK_AND {
                 node.pn = weak.add(child.pn);
             }
             if child.dn < best_child.dn {
@@ -394,12 +400,18 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
                 break;
             }
         }
+        let rest = if WEAK_AND {
+            weak.open.saturating_sub(1)
+        } else {
+            node.pn.saturating_sub(best_child.pn)
+        };
         Selection {
             best,
             unvisited,
             node,
             best_child,
             second_child,
+            rest,
         }
     }
 
@@ -408,7 +420,8 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
     }
 }
 
-const WEAK: bool = true;
+const WEAK_OR: bool = true;
+const WEAK_AND: bool = false;
 
 /// max + (open children - 1)
 #[derive(Default)]
@@ -445,6 +458,9 @@ pub struct Selection {
     pub best_child: PnDn,
     /// The numbers of the second-most-proving child.
     pub second_child: PnDn,
+    /// What the other children add to the parent's summed number (dn at
+    /// an OR node, pn at an AND node).
+    pub rest: u32,
 }
 
 #[cfg(test)]
