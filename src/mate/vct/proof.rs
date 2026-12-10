@@ -11,6 +11,14 @@ pub(super) const DEFAULT_CARRY_CAPACITY: usize = 1 << 16;
 
 pub(super) const INF: u32 = u32::MAX;
 
+/// The largest number an open node can have. `INF` means decided: a proof
+/// number of `INF` is a disproof and a disproof number of `INF` a proof. A
+/// sum over children that reached it would pass for one, and at the root,
+/// whose threshold is `INF`, end the search with nothing decided, which the
+/// caller then reads as a disproof (`vct_auto_long`). So the sums stop one
+/// short of it.
+pub(super) const MAX_OPEN: u32 = INF - 1;
+
 /// Transposition table of proof numbers, in two halves.
 ///
 /// `estimates` holds proof numbers short of a decision, one entry per
@@ -188,19 +196,23 @@ impl PnDn {
         self.pn == 0
     }
 
-    /// Aggregation for an OR node: pn is the minimum, dn the sum over children.
+    /// Aggregation for an OR node: pn is the minimum, dn the sum over
+    /// children, at most [`MAX_OPEN`]. A proven child makes the node proven:
+    /// the caller sets its dn to `INF`.
     pub fn min_pn_sum_dn(&self, other: Self) -> Self {
         Self::new(
             self.pn.min(other.pn),
-            self.dn.saturating_add(other.dn),
+            self.dn.saturating_add(other.dn).min(MAX_OPEN),
             self.limit.min(other.limit),
         )
     }
 
-    /// Aggregation for an AND node: dn is the minimum, pn the sum over children.
+    /// Aggregation for an AND node: dn is the minimum, pn the sum over
+    /// children, at most [`MAX_OPEN`]. A disproven child makes the node
+    /// disproven: the caller sets its pn to `INF`.
     pub fn min_dn_sum_pn(&self, other: Self) -> Self {
         Self::new(
-            self.pn.saturating_add(other.pn),
+            self.pn.saturating_add(other.pn).min(MAX_OPEN),
             self.dn.min(other.dn),
             self.limit.min(other.limit),
         )
@@ -315,6 +327,19 @@ mod tests {
         assert_eq!(t.transfer_from(1), FROM);
         assert_eq!(t.transfer_from(FROM), FROM);
         assert_eq!(t.transfer_from(5), 5);
+    }
+
+    /// Sums of open numbers stop short of `INF`, which means decided: a
+    /// root whose disproof number added up to `INF` stopped the search
+    /// undecided, and was reported disproven (`vct_auto_long`).
+    #[test]
+    fn test_sums_of_open_numbers_stay_open() {
+        let big = PnDn::new(3, INF / 2 + 1, 5);
+        let or = big.min_pn_sum_dn(big).min_pn_sum_dn(big);
+        assert_eq!(or, PnDn::new(3, MAX_OPEN, 5));
+        let big = PnDn::new(INF / 2 + 1, 3, 5);
+        let and = big.min_dn_sum_pn(big).min_dn_sum_pn(big);
+        assert_eq!(and, PnDn::new(MAX_OPEN, 3, 5));
     }
 
     #[test]
