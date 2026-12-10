@@ -6,7 +6,7 @@ attacker: o
 limit: 12
 threat_limit: 2
 tags: vct proven slow heavy
-expect: K8,H11,K6,J6,J7,L9,L7,M6,L5,M4,L4,L8,K7,K4,H7,H4,K5,K9,M7,N7,L6,L3,J4
+expect: K8,H11,L9,J7,L7,M6,K6,J6,J5,I4,M8,N9,L8,L10,K9,M9,K5,K7,L6,L5,N8,O8,M7
 board:
 . . . . . . . . . . . . . . .
 . . . . . . . . . . . . . . .

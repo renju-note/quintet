@@ -652,7 +652,6 @@ mod tests {
         let result = solve_mate(VCTDFS, 3, &board, White, 1);
         assert!(result.is_none());
 
-        let solution = "I10,I6,I11,I8,J11,G7,G8";
         let result = solve_mate(VCTPNS, 4, &board, White, 1);
         assert_eq!(path_string(result), solution);
 
@@ -809,10 +808,10 @@ mod tests {
         let result = solve_mate(VCTDFS, 4, &board, White, 1);
         assert!(result.is_none());
 
+        let solution = "K3,G7,I3,I4,L2,J4,L3,J8,J3";
         let result = solve_mate(VCTDFPNS, 5, &board, White, 1);
         assert_eq!(path_string(result), solution);
 
-        let solution = "K3,G7,I3,I4,L2,J4,L3,J8,J3";
         let result = solve_mate(VCTPNS, 5, &board, White, 1);
         assert_eq!(path_string(result), solution);
 

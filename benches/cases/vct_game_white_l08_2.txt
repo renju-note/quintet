@@ -7,7 +7,7 @@ attacker: x
 limit: 8
 threat_limit: 2
 tags: vct proven game quick
-expect: J6,I12,H11,F11,H12,I13,G13,J10,G12,F13,G15,G14,K8,J9,K11
+expect: J6,I12,C11,D10,H11,F11,H12,I13,J11,K11,L13,K12,J10,G13,L8
 board:
 . . . . . . . . . . . . . . .
 . . . . . . . . . . . . . . .

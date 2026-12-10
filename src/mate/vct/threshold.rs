@@ -72,12 +72,12 @@ impl ThresholdPolicy for DFPNSThreshold {
         let pn = threshold
             .pn
             .min(Self::past_second(selection.second_child.pn));
-        let dn = (threshold.dn - selection.node.dn).saturating_add(selection.best_child.dn);
+        let dn = threshold.dn.saturating_sub(selection.rest);
         PnDn::new(pn, dn, selection.best_child.limit)
     }
 
     fn next_threshold_defence(selection: &Selection, threshold: PnDn) -> PnDn {
-        let pn = (threshold.pn - selection.node.pn).saturating_add(selection.best_child.pn);
+        let pn = threshold.pn.saturating_sub(selection.rest);
         let dn = threshold
             .dn
             .min(Self::past_second(selection.second_child.dn));

@@ -327,13 +327,20 @@ pub const MAX_OPEN: u32 = INF - 1;
 | `PnDn::unexpanded_defence(n, limit)` | `(n, 1)` | First guess for an unexpanded child of an OR node (defender to move); `n` = the attack's estimate ([§3](#section-3)). |
 | `PnDn::unexpanded_attack(n, limit)` | `(1, n)` | First guess for an unexpanded child of an AND node (attacker to move); `n` = the defence's estimate. |
 
-Children combine in two ways, with sums that stop at `MAX_OPEN`:
+Children combine in two ways, each stopping at `MAX_OPEN`:
 
-- `min_pn_sum_dn` at an **OR** node: proving it costs as much as its
-  cheapest child (min pn); disproving it means disproving every child
-  (sum dn).
-- `min_dn_sum_pn` at an **AND** node: the mirror image.
-- `INF` means decided, so an open node's sum must not reach it. The
+- At an **OR** node (`select_attack`): proving it costs as much as its
+  cheapest child (min pn). Disproving it means disproving every child:
+  `WeakSum`, the largest child's dn plus one for each other open child.
+- `min_dn_sum_pn` at an **AND** node: min dn, and the sum of the pn.
+- Why not the sum of the dn: it counts a position once for every path to
+  it, and the same position is reached by many orders of the attacks. The
+  sums grew into the billions (`vct_auto_long`). `WeakSum` is the rule of
+  weak proof-number search (Ueda et al., 2008); see
+  [08](08-performance.en.md#weak-dn) for what it changed.
+- The AND side keeps the sum: weak numbers there cost far more than they
+  saved.
+- `INF` means decided, so an open node's number must not reach it. The
   selectors set `INF` themselves for a decided node ([§5](#section-5)).
 - Why: the sums do reach it. In `vct_auto_long` the root's disproof
   number added up to `INF` with no child decided. Against the root's
@@ -421,10 +428,11 @@ expansion below) and returns a `Selection`:
 
 | Field | |
 | --- | --- |
-| `node` | The node's own numbers: `min_pn_sum_dn` over the children. A child not yet in the table counts as `unexpanded_defence(estimate)` ([§3](#section-3); `1` for a forced move). |
+| `node` | The node's own numbers: min pn and `WeakSum` dn over the children ([§4](#section-4)). A child not yet in the table counts as `unexpanded_defence(estimate)` ([§3](#section-3); `1` for a forced move). |
 | `best` | The child with the smallest `pn` (the most-proving child), as an index into the candidates. |
 | `unvisited` | Whether `best` is not in the table yet: it has never been searched. |
 | `best_child`, `second_child` | The numbers of the best and second-best child. |
+| `rest` | What the children other than `best` add to the node's dn (`WeakSum::rest`: one per other open child). At an AND node, the sum of the pn less `best`'s. |
 
 - If a proven child turns up, `node` becomes `(0, INF)` at once.
 - `select_defence` mirrors it: smallest `dn`, `min_dn_sum_pn`, unexpanded
@@ -543,10 +551,18 @@ The child threshold at an OR node in df-pn (Nagai & Imai, 2002):
 
 ```text
 pn = min(threshold.pn, second_child.pn + 1 + second_child.pn / 8)
-dn = threshold.dn - node.dn + best_child.dn
+dn = threshold.dn - rest
 ```
 
 At an AND node, exchange `pn` and `dn`.
+
+- `rest` is `Selection::rest`: what the other children add.
+- With sums, `threshold.dn - rest` is the textbook
+  `threshold.dn - node.dn + best_child.dn`.
+- With `WeakSum`, the node's dn is `best_child.dn + rest` once the child
+  is the largest, so the child may grow to `threshold.dn - rest`. The
+  textbook formula would send it back sooner whenever another child's dn
+  is larger.
 
 The margin `second_child.pn / 8` is the "1 + ε trick" (Pawlewicz & Lew,
 2006) with ε = 1/8.

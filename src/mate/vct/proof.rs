@@ -15,8 +15,8 @@ pub(super) const INF: u32 = u32::MAX;
 /// number of `INF` is a disproof and a disproof number of `INF` a proof. A
 /// sum over children that reached it would pass for one, and at the root,
 /// whose threshold is `INF`, end the search with nothing decided, which the
-/// caller then reads as a disproof (`vct_auto_long`). So the sums stop one
-/// short of it.
+/// caller then reads as a disproof (`vct_auto_long`). So the sums, and
+/// [`WeakSum`], stop one short of it.
 pub(super) const MAX_OPEN: u32 = INF - 1;
 
 /// Transposition table of proof numbers, in two halves.
@@ -196,17 +196,6 @@ impl PnDn {
         self.pn == 0
     }
 
-    /// Aggregation for an OR node: pn is the minimum, dn the sum over
-    /// children, at most [`MAX_OPEN`]. A proven child makes the node proven:
-    /// the caller sets its dn to `INF`.
-    pub fn min_pn_sum_dn(&self, other: Self) -> Self {
-        Self::new(
-            self.pn.min(other.pn),
-            self.dn.saturating_add(other.dn).min(MAX_OPEN),
-            self.limit.min(other.limit),
-        )
-    }
-
     /// Aggregation for an AND node: dn is the minimum, pn the sum over
     /// children, at most [`MAX_OPEN`]. A disproven child makes the node
     /// disproven: the caller sets its pn to `INF`.
@@ -232,6 +221,51 @@ impl fmt::Display for PnDn {
             self.dn.to_string()
         };
         write!(f, "(pn: {}, dn: {})", pn, dn)
+    }
+}
+
+/// The disproof number of an OR node: the largest of its children's, plus
+/// one for each other child still open. This is weak proof-number search's
+/// rule (Ueda et al., 2008), in place of the sum.
+///
+/// - The sum counts a position once for every path to it. The VCT tree is
+///   a graph, the same position reached by many orders of the attacks, so
+///   the sums grew into the billions (`vct_auto_long`), and the search
+///   chased whatever those counts happened to favour.
+/// - Only the OR side: on the AND side, the defences, weak proof numbers
+///   cost far more than they saved (`vct_long_later` not proven within 30M
+///   nodes, against 6M).
+/// - Like the sums, it stops at [`MAX_OPEN`]. A disproven child (dn 0) adds
+///   nothing; a proven one makes the node proven, and the caller sets its dn
+///   to `INF`.
+#[derive(Debug, Default, Clone, Copy)]
+pub(super) struct WeakSum {
+    max: u32,
+    open: u32,
+}
+
+impl WeakSum {
+    /// Adds a child's number, and returns the node's so far.
+    pub(super) fn add(&mut self, n: u32) -> u32 {
+        if n > 0 {
+            self.max = self.max.max(n);
+            self.open += 1;
+        }
+        self.value()
+    }
+
+    fn value(&self) -> u32 {
+        match self.open {
+            0 => 0,
+            open => self.max.saturating_add(open - 1).min(MAX_OPEN),
+        }
+    }
+
+    /// What the children other than the one with the largest number add:
+    /// one each for the open ones. A child's number can rise until the
+    /// node's reaches a threshold `t`, so to `t` less this.
+    pub(super) fn rest(&self) -> u32 {
+        self.open.saturating_sub(1)
     }
 }
 
@@ -329,17 +363,31 @@ mod tests {
         assert_eq!(t.transfer_from(5), 5);
     }
 
-    /// Sums of open numbers stop short of `INF`, which means decided: a
+    /// Numbers of open nodes stop short of `INF`, which means decided: a
     /// root whose disproof number added up to `INF` stopped the search
     /// undecided, and was reported disproven (`vct_auto_long`).
     #[test]
     fn test_sums_of_open_numbers_stay_open() {
-        let big = PnDn::new(3, INF / 2 + 1, 5);
-        let or = big.min_pn_sum_dn(big).min_pn_sum_dn(big);
-        assert_eq!(or, PnDn::new(3, MAX_OPEN, 5));
+        let mut dn = WeakSum::default();
+        dn.add(MAX_OPEN);
+        assert_eq!(dn.add(MAX_OPEN), MAX_OPEN);
         let big = PnDn::new(INF / 2 + 1, 3, 5);
         let and = big.min_dn_sum_pn(big).min_dn_sum_pn(big);
         assert_eq!(and, PnDn::new(MAX_OPEN, 3, 5));
+    }
+
+    /// An OR node's dn is its largest child's plus one per other open
+    /// child; disproven children add nothing.
+    #[test]
+    fn test_weak_sum_counts_the_open_children() {
+        let mut dn = WeakSum::default();
+        assert_eq!(dn.value(), 0);
+        assert_eq!(dn.add(0), 0);
+        assert_eq!(dn.add(5), 5);
+        assert_eq!(dn.add(9), 10);
+        assert_eq!(dn.add(0), 10);
+        assert_eq!(dn.add(2), 11);
+        assert_eq!(dn.rest(), 2);
     }
 
     #[test]
