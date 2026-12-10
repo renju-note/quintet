@@ -337,9 +337,13 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         let mut node = PnDn::disproven(limit);
         let mut best_child = PnDn::disproven(limit);
         let mut second_child = PnDn::disproven(limit);
+        let mut weak = Weak::default();
         for (i, (attack, &maybe_child)) in attacks.iter().zip(children).enumerate() {
             let child = maybe_child.unwrap_or(PnDn::unexpanded_defence(attack.estimate, limit));
             node = node.min_pn_sum_dn(child);
+            if WEAK {
+                node.dn = weak.add(child.dn);
+            }
             if child.pn < best_child.pn {
                 best = i;
                 unvisited = maybe_child.is_none();
@@ -370,9 +374,13 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         let mut node = PnDn::proven(limit - 1);
         let mut best_child = PnDn::proven(limit - 1);
         let mut second_child = PnDn::proven(limit - 1);
+        let mut weak = Weak::default();
         for (i, (defence, &maybe_child)) in defences.iter().zip(children).enumerate() {
             let child = maybe_child.unwrap_or(PnDn::unexpanded_attack(defence.estimate, limit - 1));
             node = node.min_dn_sum_pn(child);
+            if WEAK {
+                node.pn = weak.add(child.pn);
+            }
             if child.dn < best_child.dn {
                 best = i;
                 unvisited = maybe_child.is_none();
@@ -397,6 +405,29 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
 
     fn exceeds_threshold(node: PnDn, threshold: PnDn) -> bool {
         node.pn >= threshold.pn || node.dn >= threshold.dn
+    }
+}
+
+const WEAK: bool = true;
+
+/// max + (open children - 1)
+#[derive(Default)]
+struct Weak {
+    max: u32,
+    open: u32,
+}
+
+impl Weak {
+    fn add(&mut self, n: u32) -> u32 {
+        if n > 0 {
+            self.max = self.max.max(n);
+            self.open += 1;
+        }
+        if self.open == 0 {
+            0
+        } else {
+            self.max.saturating_add(self.open - 1).min(MAX_OPEN)
+        }
     }
 }
 
