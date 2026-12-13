@@ -148,11 +148,19 @@ fn solve_limits(
     Some(Solution::new(result, stats))
 }
 
-/// The code of the point `(x, y)`: `x * 15 + y`. Both are `0..15`; the
-/// code of a point off the board means nothing.
+/// What [`encode_xy`] answers for a point off the board: no point's code,
+/// so `decode_x` / `decode_y` answer `undefined` for it, and every `solve*`
+/// given it answers `undefined`.
+const NO_POINT: u8 = u8::MAX;
+
+/// The code of the point `(x, y)`: `x * 15 + y`, both `0..15`. Off the
+/// board, `255`, which is no point's code.
+///
+/// Not `undefined`: copied into the `Uint8Array` a `solve*` takes, it would
+/// become `0`, the code of A1.
 #[wasm_bindgen]
 pub fn encode_xy(x: u8, y: u8) -> u8 {
-    Point(x, y).into()
+    Point::new(x, y).map_or(NO_POINT, u8::from)
 }
 
 /// The `x` of the point of `code`, or `undefined` if `code` is not one
@@ -176,6 +184,14 @@ mod tests {
     fn test_encode_decode() {
         // E6: `x * 15 + y`, the same code as `u8::from(Point)`.
         assert_eq!(encode_xy(4, 5), 65);
+        assert_eq!(encode_xy(14, 14), 224);
+        // Off the board: no point's code, not that of another point (`x * 15
+        // + y` would make (0, 15) the code of B1).
+        for (x, y) in [(0, 15), (15, 0), (15, 15), (255, 255)] {
+            let code = encode_xy(x, y);
+            assert_eq!(code, 255, "({x}, {y})");
+            assert_eq!((decode_x(code), decode_y(code)), (None, None));
+        }
         assert_eq!((decode_x(65), decode_y(65)), (Some(4), Some(5)));
         assert_eq!((decode_x(224), decode_y(224)), (Some(14), Some(14)));
         // Not a point: `undefined` rather than a panic.
@@ -233,5 +249,6 @@ mod tests {
         assert_eq!(solve(2, 3, &blacks, &whites, true, 3), None);
         assert_eq!(solve(0, 3, &[225], &whites, true, 3), None);
         assert_eq!(solve(0, 3, &blacks, &[255], true, 3), None);
+        assert_eq!(solve(0, 3, &[encode_xy(0, 15)], &whites, true, 3), None);
     }
 }

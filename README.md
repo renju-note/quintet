@@ -56,7 +56,7 @@ Exported functions (`src/wasm.rs`):
 | `solve_vct(blacks, whites, black, limit)` | Shorthand for `mode = 10`, `threat_limit = limit`. |
 | `solve_vct_dfpn(blacks, whites, black, limit)` | Shorthand for `mode = 16`, `threat_limit = limit`. The recommended VCT solver. |
 | `solve_vct_auto(blacks, whites, black, max_nodes)` | Shorthand for `mode = 17`: df-pn bounded only by `max_nodes`. |
-| `encode_xy(x, y)` / `decode_x(code)` / `decode_y(code)` | Point encoding helpers. `decode_*` return `undefined` for a code that is not a point. |
+| `encode_xy(x, y)` / `decode_x(code)` / `decode_y(code)` | Point encoding helpers. `encode_xy` returns `255`, no point's code, for a point off the board; `decode_*` return `undefined` for a code that is not a point. |
 
 Every solver returns a `Solution`:
 

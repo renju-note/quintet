@@ -73,6 +73,8 @@ specified bounds, and `Unknown` means unknown. JS gets the same three as
 winning line in `Solution.path` (empty unless proven) and the nodes the
 search visited in `Solution.nodes`. Every `solve*` returns `undefined` only
 for input it cannot read: an unknown mode code or a point code out of range.
+`encode_xy` gives `255`, no point's code, for a point off the board, so a
+stone placed off the board also makes `solve*` return `undefined`.
 `Solution` is a `wasm-bindgen` class: the garbage collector frees it, and
 `free()` frees it at once. The
 JS example has no node budget; use `solve_vct_auto` to specify one.
