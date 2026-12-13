@@ -249,6 +249,8 @@ small searches do not allocate the full capacity up front. See the
 5. Each gets its estimate from the biggest shape it makes (`best_shape`,
    from the `ShapeMap`, §8): `width / 4` for a four, `width / 2` for a
    three, `width` for any other ([§5](#section-5), *Selection*).
+   The cached candidates keep these estimates; each expansion then raises
+   those far from the last two moves (`localize`, [§5](#section-5)).
 
 Notes:
 
@@ -452,6 +454,31 @@ The estimates ([§3](#section-3)) are a deliberate trick:
 Favouring fours and threes helps on heavy cases, but can lead to detours
 when the search follows long chains of fours. See the
 [estimate experiments in 08](08-performance.en.md#initial-estimates).
+
+### Locality (`localize`)
+
+`search_attacks` hands its copy of the candidates to
+`VCTState::localize` before expanding them:
+
+- An attack more than `LOCALITY_DISTANCE` (4) rows or columns away from
+  both the attacker's last move and the defender's reply has its estimate
+  multiplied by `LOCALITY_FACTOR` (8).
+- The root has no last move, so its estimates stay as generated.
+- It is done after the cache, not in `compute_attacks`: it depends on the
+  moves that led to the position, and the cache is keyed by the position.
+
+Why: a board often has several areas where the attacker can threaten.
+
+- A threat in another area is answered there and leaves the mate here
+  standing. So its proof number looks as small as the mate's, and a four
+  or a three there has the smaller estimate.
+- But each of its defences is another position, so the mate is proven
+  again under every one of them.
+- Two such areas where neither mates make it worse: the positions are
+  every pair of their states.
+
+The factor only delays the far attacks; they are still searched once the
+near ones grow dearer. See the [locality experiments in 08](08-performance.en.md#locality).
 
 ### Expansion
 

@@ -135,7 +135,10 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         }
 
         let attacks = match self.generate_attacks(state, budget) {
-            Moves(v) => v,
+            Moves(mut v) => {
+                state.localize(&mut v);
+                v
+            }
             Terminal(node) => return node,
         };
         self.expand_attacks(state, &attacks, threshold, budget).node

@@ -417,3 +417,68 @@ On the benchmark (07), against the sums (expected lines replaced by
 - The df-pn child threshold changed with it (06 §5): the textbook
   `threshold.dn - node.dn + best_child.dn` sends a child back too soon
   when another child's dn is the largest.
+
+<a id="locality"></a>
+
+### Locality
+
+The estimate of an attack far from the last two moves is multiplied
+(06 §5, `localize`). Why: when the board has another area where the
+attacker can threaten without a mate, its threats look as easy to prove
+as the mate, and each of their defences makes the search prove the mate
+again.
+
+What a separate area costs, before the change (positions made for it):
+
+- Each proven case of the benchmark, with a cluster of stones added in a
+  free corner, in which neither side has a VCT on its own. Kept were the
+  82 where the line stayed out of the cluster and as long.
+- With a cluster rich in threats (500 nodes or more to disprove alone, 22
+  positions), the nodes went up 2.9 times (geometric mean), 6.5 times in
+  total. 74 to 91% of the nodes of the worst ones were under an attack in
+  the cluster.
+  - `vct_game_white_l05_1`: 1,703 → 15,632, the same line.
+  - `vct_game_white_l09_3`: 620k → 2.30M, the same line.
+- When neither area mates, the cost is near the product of the two, not
+  the sum: 11k and 93k nodes alone, 11.8M together, in one case.
+
+`LOCALITY_DISTANCE` (D, rows and columns) and `LOCALITY_FACTOR` (K) tried,
+as the change in nodes on the default set (113 cases; geometric means
+over the 86 of 1,000 nodes or more; expected lines replaced by verdicts):
+
+| D | K | Total | Geomean | Proven | Disproven | Dearer cases |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | 2 | −1% | −10% | −17% | +3% | 24 |
+| 3 | 2 | +34% | −5% | −9% | +3% | 22 |
+| 3 | 8 | −26% | −5% | −10% | +6% | 25 |
+| 4 | 2 | −23% | −7% | −12% | +1% | 15 |
+| 4 | 4 | −12% | −10% | −16% | +2% | 16 |
+| **4** | **8** | **−26%** | **−15%** | **−25%** | **+4%** | **17** |
+| 4 | 16 | −29% | −16% | −26% | +4% | 18 |
+| 4 | 64 | −36% | −18% | −28% | +4% | 19 |
+| 5 | 8 | +2% | −9% | −14% | +1% | 15 |
+
+- The totals swing with a few large cases that follow long lines of
+  fours (`vct_small_but_long`, the `auto` cases). The geometric means
+  are steadier.
+- It helps proofs: the mate near the last moves is tried first.
+  Disproofs cost a little more: every attack has to be searched anyway.
+
+On the `heavy` cases (18):
+
+| | Nodes | Change |
+| --- | --- | --- |
+| Before | 520.4M | |
+| K = 8 | 414.5M | −20% |
+| K = 64 | 254.2M | −51% |
+
+- K = 8: `vct_long` −41%, `vct_unstable` −21%,
+  `vct_game_black_l07_4` −52%; dearer only
+  `vct_game_white_l11_2_short` (+69%) and two by 1%.
+- K = 64 is cheaper in total, but `vct_unstable` +57%,
+  `vct_black_long_short` +17%. As with ε ([df-pn margins](#dfpn-margin)),
+  the steadier setting was taken: D = 4, K = 8.
+- All cases, `--all`: 564.4M → 447.0M nodes (−21%). No verdict changed.
+- 31 cases found another line. Each passed `examples/verify_path.rs`;
+  `vct_auto_long_later` only with `AUTO_MAX_NODES` raised to 30M (at 1M
+  the `vct_auto` search for a defence off the path ran out).
