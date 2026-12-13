@@ -141,6 +141,43 @@ pub(crate) struct Candidate {
     pub estimate: u32,
 }
 
+/// How many rows and columns away from the last two moves an attack may
+/// stand and still count as near them ([`VCTState::localize`]).
+const LOCALITY_DISTANCE: u8 = 4;
+
+/// What the estimate of an attack far from the last two moves is
+/// multiplied by ([`VCTState::localize`]).
+const LOCALITY_FACTOR: u32 = 8;
+
+impl VCTState {
+    /// Multiplies by [`LOCALITY_FACTOR`] the estimate of each attack more
+    /// than [`LOCALITY_DISTANCE`] rows or columns away from both the
+    /// attacker's last move and the defender's reply. The search then
+    /// follows the area it is fighting in before it turns to another: a
+    /// threat elsewhere is answered there and leaves the mate here standing,
+    /// so it looks as easy to prove, but costs the mate proven again under
+    /// each of its defences (docs/06-solver-vct.en.md §5).
+    ///
+    /// Done on each expansion's copy of the candidates, not in the cache:
+    /// it depends on the moves that led to the position, not on the
+    /// position. Nothing changes at the root, which has no last move.
+    pub(crate) fn localize(&self, attacks: &mut [Candidate]) {
+        let game = self.game();
+        let Some(attack) = game.second_last_move() else {
+            return;
+        };
+        let defence = game.last_move();
+        let near = |q: Point, p: Point| {
+            q.0.abs_diff(p.0) <= LOCALITY_DISTANCE && q.1.abs_diff(p.1) <= LOCALITY_DISTANCE
+        };
+        for a in attacks {
+            if !near(attack, a.point) && defence.is_none_or(|q| !near(q, a.point)) {
+                a.estimate = a.estimate.saturating_mul(LOCALITY_FACTOR);
+            }
+        }
+    }
+}
+
 impl Candidate {
     pub(crate) fn new(point: Point, estimate: u32) -> Self {
         Self {

@@ -12,7 +12,7 @@ mode: vct_auto
 attacker: o
 limit: 255
 tags: vct proven auto slow heavy
-expect: K8,L7,H7,H4,F5,G6,G12,H11,F12,I11,H12,E12,G11,E9,I13,F10,K15,J14,J7,L9,G13,G14,E13,H10,H14,E11,J12,I12,K11
+expect: G12,H11,F12,I11,H12,E12,G11,E9,I13,F10,E13,H10,G13,G14,J14,K15,H14,E11,J12,I12,K11
 board:
 . . . . . . . . . . . . . . .
 . . . . . . . . . . . . . . .
