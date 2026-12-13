@@ -153,7 +153,8 @@ pub enum End {
     NoDefence,
 }
 
-pub(super) use End::*;
+// Not `Five`, which would clash with `RowKind::Five`: write `End::Five`.
+pub(super) use End::{Forbidden, Fours, NoDefence};
 
 impl fmt::Display for End {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
