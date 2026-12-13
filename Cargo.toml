@@ -5,6 +5,8 @@ authors = ["yubessy <yubessy0@gmail.com>"]
 description = "Renju mate solver compilable to WebAssembly"
 license = "MIT"
 edition = "2024"
+# The oldest Rust this builds with (let chains); CI checks it (msrv job).
+rust-version = "1.88"
 repository = "https://github.com/renju-note/quintet"
 publish = false
 

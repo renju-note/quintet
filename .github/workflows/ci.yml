@@ -17,3 +17,18 @@ jobs:
     - run: cargo clippy --all-targets -- -D warnings
     - run: cargo test --release
     - run: cargo build --target wasm32-unknown-unknown
+  # The oldest Rust the crate promises to build with: `rust-version` in
+  # Cargo.toml.
+  msrv:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - id: msrv
+      run: echo "version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)" >> "$GITHUB_OUTPUT"
+    - uses: dtolnay/rust-toolchain@master
+      with:
+        toolchain: ${{ steps.msrv.outputs.version }}
+        targets: wasm32-unknown-unknown
+    - uses: Swatinem/rust-cache@v2
+    - run: cargo check --all-targets
+    - run: cargo check --target wasm32-unknown-unknown
