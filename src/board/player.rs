@@ -1,3 +1,4 @@
+use super::error::ParseError;
 use std::convert::{From, TryFrom};
 use std::str::FromStr;
 
@@ -42,13 +43,13 @@ impl From<Player> for bool {
 }
 
 impl TryFrom<char> for Player {
-    type Error = &'static str;
+    type Error = ParseError;
 
     fn try_from(value: char) -> Result<Self, Self::Error> {
         match value {
             'o' => Ok(Black),
             'x' => Ok(White),
-            _ => Err("Invalid player"),
+            _ => Err(ParseError::new("Invalid player")),
         }
     }
 }
@@ -63,10 +64,10 @@ impl From<Player> for char {
 }
 
 impl FromStr for Player {
-    type Err = &'static str;
+    type Err = ParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let c = s.trim().chars().next().ok_or("empty")?;
+        let c = s.trim().chars().next().ok_or(ParseError::new("empty"))?;
         Self::try_from(c)
     }
 }

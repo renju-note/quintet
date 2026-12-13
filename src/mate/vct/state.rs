@@ -389,7 +389,7 @@ mod tests {
     /// The shapes are only brought up to date when they are read, so after
     /// any run of plays and undos they have to read as fresh ones would.
     #[test]
-    fn test_lazy_shapes_match_fresh_ones() -> Result<(), String> {
+    fn test_lazy_shapes_match_fresh_ones() -> Result<(), ParseError> {
         let moves = "G7,K9,H9,F6".parse::<Points>()?.into_vec();
         let mut state = VCTState::from_board(&board(), Black, 4, 1);
         for (k, &m) in moves.iter().enumerate() {

@@ -110,6 +110,7 @@ impl Outcome<Mate> {
 /// What [`Solver::prove`](crate::mate::Solver::prove) reports about a
 /// proof: what can be read off without recovering the winning line.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[non_exhaustive]
 pub struct Proof {
     /// The attacker's first move of the winning line: the same move that
     /// [`Solver::solve`](crate::mate::Solver::solve) would put first, asked

@@ -1,4 +1,5 @@
 use super::bits::Bits;
+use super::error::ParseError;
 use super::player::*;
 use super::row::RowKind::{self, *};
 use super::segment::*;
@@ -287,13 +288,13 @@ impl fmt::Display for Line {
 }
 
 impl FromStr for Line {
-    type Err = &'static str;
+    type Err = ParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let chars: Vec<char> = s.chars().filter(|c| !c.is_whitespace()).collect();
         let size = chars.len();
         if size > MAX_SIZE as usize {
-            return Err("Wrong length.");
+            return Err(ParseError::new("Wrong length."));
         }
         let mut line = Self::new(size as u8);
         for (i, c) in chars.into_iter().enumerate() {
@@ -423,7 +424,7 @@ mod tests {
     }
 
     #[test]
-    fn test_segment() -> Result<(), String> {
+    fn test_segment() -> Result<(), ParseError> {
         let line = "o-ox---xo".parse::<Line>()?;
         // Cells off the line are empty.
         assert_eq!(line.segment(0).to_string(), "-|o-ox-|-");
@@ -434,7 +435,7 @@ mod tests {
     }
 
     #[test]
-    fn test_rows() -> Result<(), String> {
+    fn test_rows() -> Result<(), ParseError> {
         // Three stones in a segment free of the opponent. For Black, not
         // next to another black stone: segments 1 and 2 would make an
         // overline.
@@ -478,7 +479,7 @@ mod tests {
     }
 
     #[test]
-    fn test_put_and_remove() -> Result<(), String> {
+    fn test_put_and_remove() -> Result<(), ParseError> {
         let mut line = "o-x----".parse::<Line>()?;
         line.put(Black, 4);
         // Putting on an occupied cell replaces the stone.
@@ -491,7 +492,7 @@ mod tests {
     }
 
     #[test]
-    fn test_stones() -> Result<(), String> {
+    fn test_stones() -> Result<(), ParseError> {
         let line = "o-ox-".parse::<Line>()?;
         assert_eq!(line.stone(0), Some(Black));
         assert_eq!(line.stone(1), None);
@@ -505,7 +506,7 @@ mod tests {
     /// `score_bound` bounds every segment's score (own stones + 1), so
     /// that lines with nothing to find can be skipped.
     #[test]
-    fn test_potential_cap() -> Result<(), String> {
+    fn test_potential_cap() -> Result<(), ParseError> {
         let line = "-----".parse::<Line>()?;
         assert_eq!(line.score_bound(Black), 1);
         assert_eq!(line.score_bound(White), 1);
@@ -527,7 +528,7 @@ mod tests {
     }
 
     #[test]
-    fn test_to_string_and_parse() -> Result<(), String> {
+    fn test_to_string_and_parse() -> Result<(), ParseError> {
         let line = "-o---x-".parse::<Line>()?;
         assert_eq!(line.to_string(), " . o . . . x .");
         // Spaces are ignored, so the output parses back.

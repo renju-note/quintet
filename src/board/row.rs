@@ -45,6 +45,7 @@ impl Row {
 /// The rows of the rules, each told by the scores of one or two
 /// neighbouring [`Segment`]s.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[non_exhaustive]
 pub enum RowKind {
     /// Two stones that can become a three: see [`Self::Three`].
     Two,

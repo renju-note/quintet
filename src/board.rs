@@ -2,6 +2,7 @@ mod area;
 mod bits;
 #[allow(clippy::module_inception)]
 mod board;
+mod error;
 mod forbidden;
 mod grid;
 mod line;
@@ -14,6 +15,7 @@ mod zobrist;
 
 pub use area::{Area, AreaPoints};
 pub use board::Board;
+pub use error::ParseError;
 pub use forbidden::ForbiddenKind;
 pub use line::Line;
 pub use player::Player;

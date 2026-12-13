@@ -1,3 +1,4 @@
+use super::error::ParseError;
 use std::convert::TryFrom;
 use std::fmt;
 use std::str::FromStr;
@@ -42,7 +43,7 @@ impl fmt::Display for Point {
 }
 
 impl FromStr for Point {
-    type Err = &'static str;
+    type Err = ParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let mut cs = s.trim().chars();
@@ -53,7 +54,7 @@ impl FromStr for Point {
                 'a'..='o' => Some(c as u8 - b'a'),
                 _ => None,
             })
-            .ok_or("Failed to parse x part.")?;
+            .ok_or(ParseError::new("Failed to parse x part."))?;
         let y = cs
             .take(2)
             .collect::<String>()
@@ -63,7 +64,7 @@ impl FromStr for Point {
                 1..=SIZE => Some(n - 1),
                 _ => None,
             })
-            .ok_or("Failed to parse y part.")?;
+            .ok_or(ParseError::new("Failed to parse y part."))?;
         Ok(Point(x, y))
     }
 }
@@ -71,7 +72,7 @@ impl FromStr for Point {
 // `code = x * 15 + y`. This encoding is the wasm/JS boundary representation
 // of a point (see `src/wasm.rs`) and is public API: do not change it.
 impl TryFrom<u8> for Point {
-    type Error = &'static str;
+    type Error = ParseError;
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
         let x = value / SIZE;
@@ -79,7 +80,7 @@ impl TryFrom<u8> for Point {
         if x < SIZE && y < SIZE {
             Ok(Point(x, y))
         } else {
-            Err("Invalid code")
+            Err(ParseError::new("Invalid code"))
         }
     }
 }
@@ -112,7 +113,7 @@ impl fmt::Display for Points {
 }
 
 impl FromStr for Points {
-    type Err = &'static str;
+    type Err = ParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let ps = s
@@ -125,7 +126,7 @@ impl FromStr for Points {
 }
 
 impl TryFrom<&[u8]> for Points {
-    type Error = &'static str;
+    type Error = ParseError;
 
     fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
         let ps = value
@@ -346,7 +347,7 @@ mod tests {
     }
 
     #[test]
-    fn test_to_string_and_parse() -> Result<(), String> {
+    fn test_to_string_and_parse() -> Result<(), ParseError> {
         assert_eq!(Point(3, 5).to_string(), "D6");
         assert_eq!(Point(12, 14).to_string(), "M15");
         assert_eq!("D6".parse::<Point>()?, Point(3, 5));
@@ -363,7 +364,7 @@ mod tests {
 
     /// The `u8` code is the wasm/JS representation of a point.
     #[test]
-    fn test_u8_code() -> Result<(), String> {
+    fn test_u8_code() -> Result<(), ParseError> {
         assert_eq!(u8::from(Point(4, 12)), 72);
         assert_eq!(Point::try_from(72)?, Point(4, 12));
         for code in 0..SIZE * SIZE {

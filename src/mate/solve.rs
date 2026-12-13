@@ -119,6 +119,7 @@ pub fn prove_with_stats(
 
 /// What one [`solve_with_stats`] call cost.
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
+#[non_exhaustive]
 pub struct SolveStats {
     /// Nodes visited, counted as [`NodeBudget`] counts them: the nested VCF
     /// searches are included, recovering the winning line after a proof is
@@ -131,6 +132,7 @@ pub struct SolveStats {
 
 /// Which search [`solve`] runs.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[non_exhaustive]
 pub enum SolveMode {
     VCFDFS,
     /// Reserved: no solver answers it, and [`solve`] returns
@@ -153,7 +155,7 @@ pub(super) use SolveMode::*;
 // The numeric codes are the wasm/JS boundary representation of a mode (see
 // `src/wasm.rs`) and are public API: do not renumber them.
 impl TryFrom<u8> for SolveMode {
-    type Error = &'static str;
+    type Error = ParseError;
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
         match value {
@@ -164,13 +166,13 @@ impl TryFrom<u8> for SolveMode {
             15 => Ok(VCTPNS),
             16 => Ok(VCTDFPNS),
             17 => Ok(VCTAUTO),
-            _ => Err("Unknown solve mode"),
+            _ => Err(ParseError::new("Unknown solve mode")),
         }
     }
 }
 
 impl FromStr for SolveMode {
-    type Err = &'static str;
+    type Err = ParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
@@ -181,7 +183,7 @@ impl FromStr for SolveMode {
             "vct_pns" => Ok(VCTPNS),
             "vct_dfpns" => Ok(VCTDFPNS),
             "vct_auto" => Ok(VCTAUTO),
-            _ => Err("Unknown solve mode"),
+            _ => Err(ParseError::new("Unknown solve mode")),
         }
     }
 }
@@ -192,6 +194,7 @@ impl FromStr for SolveMode {
 /// VCF search that decides threats (VCT only), and `max_nodes` is the budget (see [`NodeBudget`]). Build one with [`SolveLimits::new`] and the
 /// `with_*` methods so that later fields do not break callers.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[non_exhaustive]
 pub struct SolveLimits {
     /// Max number of attacker moves in the main line.
     pub limit: u8,
@@ -409,7 +412,7 @@ mod tests {
     }
 
     #[test]
-    fn test_vcf_black() -> Result<(), String> {
+    fn test_vcf_black() -> Result<(), ParseError> {
         // https://renjuportal.com/puzzle/3040/
         let board = "
          . . . . . . . . . . . . . . .
@@ -447,7 +450,7 @@ mod tests {
     }
 
     #[test]
-    fn test_vcf_white() -> Result<(), String> {
+    fn test_vcf_white() -> Result<(), ParseError> {
         // https://renjuportal.com/puzzle/2990/
         let board = "
          . . . . . . . . . . . . . . .
@@ -480,7 +483,7 @@ mod tests {
     }
 
     #[test]
-    fn test_vcf_long() -> Result<(), String> {
+    fn test_vcf_long() -> Result<(), ParseError> {
         // "shadows and fog" by Tama Hoshiduki
         let board = "
          . o x . x o . o x x x x o x x
@@ -524,7 +527,7 @@ mod tests {
     /// are completed only at K8, so one block stops them: it is not a
     /// double-four, and Black's K8 is both that block and a new four.
     #[test]
-    fn test_vcf_not_opponent_double_four() -> Result<(), String> {
+    fn test_vcf_not_opponent_double_four() -> Result<(), ParseError> {
         let board = "
          . . . . . . . . . . . . . . .
          . . . . . . . . . . . . . . .
@@ -556,7 +559,7 @@ mod tests {
     /// loses: White's block at I8 makes a double-four. The line has to
     /// start with I8.
     #[test]
-    fn test_vcf_counter() -> Result<(), String> {
+    fn test_vcf_counter() -> Result<(), ParseError> {
         let board = "
          . . . . . . . . . . . . . . .
          . . . . . . . . . . . . . . .
@@ -585,7 +588,7 @@ mod tests {
     }
 
     #[test]
-    fn test_vct_black() -> Result<(), String> {
+    fn test_vct_black() -> Result<(), ParseError> {
         // No. 02 from 5-moves-to-end problems by Hiroshi Okabe
         let board = "
          . . . . . . . . . . . . . . .
@@ -624,7 +627,7 @@ mod tests {
     }
 
     #[test]
-    fn test_vct_white() -> Result<(), String> {
+    fn test_vct_white() -> Result<(), ParseError> {
         let board = "
          . . . . . . . . . . . . . . .
          . . . . . . . . . . . . . . .
@@ -662,7 +665,7 @@ mod tests {
     }
 
     #[test]
-    fn test_vct_counter() -> Result<(), String> {
+    fn test_vct_counter() -> Result<(), ParseError> {
         // No. 63 from 5-moves-to-end problems by Hiroshi Okabe
         let board = "
          . . . . . . . . . . . . . . .
@@ -701,7 +704,7 @@ mod tests {
     }
 
     #[test]
-    fn test_vct_forbidden_breaker() -> Result<(), String> {
+    fn test_vct_forbidden_breaker() -> Result<(), ParseError> {
         // No. 68 from 5-moves-to-end problems by Hiroshi Okabe
         let board = "
          . . . . . . . . . . . . . . .
@@ -740,7 +743,7 @@ mod tests {
     }
 
     #[test]
-    fn test_vct_fukumi_move() -> Result<(), String> {
+    fn test_vct_fukumi_move() -> Result<(), ParseError> {
         // https://twitter.com/nachirenju/status/1487315157382414336
         let board = "
          . . . . . . . . . . . . . . .
@@ -781,7 +784,7 @@ mod tests {
     }
 
     #[test]
-    fn test_vct_dual_forbiddens() -> Result<(), String> {
+    fn test_vct_dual_forbiddens() -> Result<(), ParseError> {
         let board = "
          . . . . . . . . . . . . . . .
          . . . . . . . . . . . . . . .
@@ -823,7 +826,7 @@ mod tests {
     /// fours fill row 4 (L4, O4, K4, M4). Attacks generated from the twos
     /// alone never tried it.
     #[test]
-    fn test_vct_quiet_attack() -> Result<(), String> {
+    fn test_vct_quiet_attack() -> Result<(), ParseError> {
         let board = "
          . . . . . . . . . . . . . . .
          . . . . . . . . . . . . . . .
@@ -908,9 +911,9 @@ mod tests {
 
     /// Positions that are decided before any search.
     #[test]
-    fn test_solve_decided_positions() -> Result<(), String> {
+    fn test_solve_decided_positions() -> Result<(), ParseError> {
         let limits = SolveLimits::new(3);
-        let result = |board: &str, attacker| -> Result<SolveResult, String> {
+        let result = |board: &str, attacker| -> Result<SolveResult, ParseError> {
             Ok(solve(VCFDFS, &board.parse::<Board>()?, attacker, limits))
         };
 
@@ -940,7 +943,7 @@ mod tests {
     /// A solver asked directly answers the decided positions as [`solve`]
     /// does, rather than searching them.
     #[test]
-    fn test_solver_answers_decided_positions() -> Result<(), String> {
+    fn test_solver_answers_decided_positions() -> Result<(), ParseError> {
         let budget = &mut NodeBudget::unlimited();
         let five = "H8,I8,J8,K8,L8/A1,A2,A3,A4".parse::<Board>()?;
         let state = &mut VCFState::from_board(&five, White, 3);
@@ -1064,7 +1067,7 @@ mod tests {
 
     /// A forbidden attack is reported as such, not as an ordinary disproof.
     #[test]
-    fn test_root_report_forbidden_attack() -> Result<(), String> {
+    fn test_root_report_forbidden_attack() -> Result<(), ParseError> {
         // H8 is a double three (F8-G8-H8 and H6-H7-H8).
         let board = "F8,G8,H6,H7/A1,A3,A5,A7".parse::<Board>()?;
         let mut solver = DFPNSVCTSolver::new();
@@ -1161,7 +1164,7 @@ mod tests {
     /// The reserved modes search nothing, so they must not claim there is
     /// no mate: not where there is one, nor where the board decides it.
     #[test]
-    fn test_reserved_modes_are_aborted() -> Result<(), String> {
+    fn test_reserved_modes_are_aborted() -> Result<(), ParseError> {
         let four = "H8,I8,J8,K8/G8".parse::<Board>()?;
         for board in [vct_board(), four] {
             for mode in [VCFIDDFS, VCTIDDFS] {
@@ -1524,7 +1527,7 @@ mod tests {
     /// `threat_limit` 3 it needs, and longer than the 4 attacks of
     /// `test_vct_fukumi_move`, which no `limit` bounds now.
     #[test]
-    fn test_vct_auto() -> Result<(), String> {
+    fn test_vct_auto() -> Result<(), ParseError> {
         let board = "
          . . . . . . . . . . . . . . .
          . . . . . . . . . . . . . . .
@@ -1568,7 +1571,7 @@ mod tests {
     /// another. The fukumi position has a VCT in 7 only with threats of
     /// three moves (`test_vct_fukumi_move`), so the answers differ.
     #[test]
-    fn test_reused_solver_matches_fresh_across_threat_limits() -> Result<(), String> {
+    fn test_reused_solver_matches_fresh_across_threat_limits() -> Result<(), ParseError> {
         let board = "
          . . . . . . . . . . . . . . .
          . . . . . . . . . . . . . . .

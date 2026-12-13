@@ -246,7 +246,7 @@ fn check(expect: &Expect, result: &SolveResult, exact: bool) -> Result<(), Strin
 }
 
 fn run_case(case: &Case, mode: &str, exact: bool, runs: usize) -> Result<Row, String> {
-    let solve_mode = mode.parse::<SolveMode>()?;
+    let solve_mode = mode.parse::<SolveMode>().map_err(|e| e.to_string())?;
     let mut times = Vec::with_capacity(runs);
     let mut first = None;
     for _ in 0..runs {
@@ -331,7 +331,7 @@ fn parse_options() -> Result<Options, String> {
             "--all" => options.all = true,
             "--mode" => {
                 let mode = value()?;
-                mode.parse::<SolveMode>()?;
+                mode.parse::<SolveMode>().map_err(|e| e.to_string())?;
                 options.mode = Some(mode);
             }
             "--runs" => {

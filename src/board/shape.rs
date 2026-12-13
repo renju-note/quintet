@@ -14,6 +14,7 @@ use std::sync::OnceLock;
 ///
 /// [`Board::shape_at`]: super::Board::shape_at
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Default)]
+#[non_exhaustive]
 pub enum Shape {
     /// No five can ever pass through the point this way: every five cells
     /// through it hold an opponent stone or run off the line.

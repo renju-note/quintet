@@ -1,3 +1,4 @@
+use super::error::ParseError;
 use super::forbidden::*;
 use super::grid::*;
 use super::line::*;
@@ -191,7 +192,7 @@ impl fmt::Display for Board {
 }
 
 impl FromStr for Board {
-    type Err = &'static str;
+    type Err = ParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let grid = s.parse::<Grid>()?;
@@ -283,7 +284,7 @@ mod tests {
     }
 
     #[test]
-    fn test_parse() -> Result<(), String> {
+    fn test_parse() -> Result<(), ParseError> {
         let result = "H8,J9/I9".parse::<Board>()?;
         let mut expected = Board::new();
         expected.put(Black, Point(7, 7));

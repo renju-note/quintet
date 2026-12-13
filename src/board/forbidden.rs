@@ -114,9 +114,10 @@ fn has_multiple_rows(indices: &mut impl Iterator<Item = Index>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::board::ParseError;
 
     #[test]
-    fn test_forbiddens() -> Result<(), String> {
+    fn test_forbiddens() -> Result<(), ParseError> {
         let grid = "
          . . . . . . . . . . . . . . o
          . . o . . . . . . . . x o o .
@@ -149,7 +150,7 @@ mod tests {
     }
 
     #[test]
-    fn test_double_three_eye_makes_five() -> Result<(), String> {
+    fn test_double_three_eye_makes_five() -> Result<(), ParseError> {
         // H8 makes two threes. The eye of the horizontal one (G8) is a
         // double-four, but it also completes a five (G4-G8), so it is a legal
         // move and the three counts as a real one (rule 9.2 / 9.3).
@@ -182,7 +183,7 @@ mod tests {
     }
 
     #[test]
-    fn test_double_three_nested_eye_makes_five() -> Result<(), String> {
+    fn test_double_three_nested_eye_makes_five() -> Result<(), ParseError> {
         // H8 makes a four (E8-H8, eye I8) and two threes (H6-H9 via H7,
         // F6-I9 via I9). Whether H8 is a double-three depends on the nested
         // check: H7 would make two threes (H7-K10 via I8, G8-J5 via I6), and
@@ -227,7 +228,7 @@ mod tests {
     }
 
     #[test]
-    fn test_double_three() -> Result<(), String> {
+    fn test_double_three() -> Result<(), ParseError> {
         // H8 makes two open threes, H7-H9 and G8-I8.
         let grid = "
          . . . . . . . . . . . . . . .
@@ -423,7 +424,7 @@ mod tests {
     }
 
     #[test]
-    fn test_double_four() -> Result<(), String> {
+    fn test_double_four() -> Result<(), ParseError> {
         // H8 makes fours in two directions, F8-I8 and F10-I7.
         let grid = "
          . . . . . . . . . . . . . . .
@@ -649,7 +650,7 @@ mod tests {
     }
 
     #[test]
-    fn test_overline() -> Result<(), String> {
+    fn test_overline() -> Result<(), ParseError> {
         // H8 fills E8-J8, six in a row.
         let grid = "
          . . . . . . . . . . . . . . .
@@ -698,7 +699,7 @@ mod tests {
     }
 
     #[test]
-    fn test_straight_four_ends_are_not_overline() -> Result<(), String> {
+    fn test_straight_four_ends_are_not_overline() -> Result<(), ParseError> {
         // F8-I8 is a straight four: E8 and J8 each make exactly five.
         let grid = "
          . . . . . . . . . . . . . . .

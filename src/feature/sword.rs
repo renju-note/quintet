@@ -163,7 +163,7 @@ mod tests {
     }
 
     #[test]
-    fn test_swords() -> Result<(), String> {
+    fn test_swords() -> Result<(), ParseError> {
         // Swords in all four directions, some blocked, some along the edges
         // and the short diagonals, and Black's overline margin (A1-E5 is
         // next to F6).

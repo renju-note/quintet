@@ -1,4 +1,5 @@
 use super::bits::Bits;
+use super::error::ParseError;
 use super::line::*;
 use super::player::*;
 use super::point::*;
@@ -336,7 +337,7 @@ impl fmt::Display for Grid {
 }
 
 impl FromStr for Grid {
-    type Err = &'static str;
+    type Err = ParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         if s.contains("/") {
@@ -349,33 +350,33 @@ impl FromStr for Grid {
     }
 }
 
-fn from_str_stones(s: &str) -> Result<Grid, &'static str> {
+fn from_str_stones(s: &str) -> Result<Grid, ParseError> {
     let mut codes = s.trim().split("/");
-    let blacks_str = codes.next().ok_or("Wrong format.")?;
-    let whites_str = codes.next().ok_or("Wrong format.")?;
+    let blacks_str = codes.next().ok_or(ParseError::new("Wrong format."))?;
+    let whites_str = codes.next().ok_or(ParseError::new("Wrong format."))?;
     let blacks = blacks_str.parse::<Points>()?;
     let whites = whites_str.parse::<Points>()?;
     Ok(Grid::from_stones(&blacks, &whites))
 }
 
-fn from_str_moves(s: &str) -> Result<Grid, &'static str> {
+fn from_str_moves(s: &str) -> Result<Grid, ParseError> {
     let moves = s.trim().parse::<Points>()?;
     Ok(Grid::from_moves(&moves))
 }
 
-fn from_str_diagram(s: &str) -> Result<Grid, &'static str> {
+fn from_str_diagram(s: &str) -> Result<Grid, ParseError> {
     let hlines_rev = s
         .trim()
         .split("\n")
         .map(|ls| ls.trim().parse::<Line>())
         .collect::<Result<Vec<_>, _>>()?;
     if hlines_rev.len() != SIZE as usize {
-        return Err("Wrong num of lines");
+        return Err(ParseError::new("Wrong num of lines"));
     }
     let mut grid = Grid::new();
     for (i, hline) in hlines_rev.iter().rev().enumerate() {
         if hline.size != SIZE {
-            return Err("Wrong line size");
+            return Err(ParseError::new("Wrong line size"));
         }
         for j in 0..hline.size {
             if let Some(player) = hline.stone(j) {
@@ -497,7 +498,7 @@ mod tests {
     }
 
     #[test]
-    fn test_lines() -> Result<(), String> {
+    fn test_lines() -> Result<(), ParseError> {
         let grid = "H8,I9,J9".parse::<Grid>()?;
 
         // The diagonals shorter than a five are not stored.
@@ -526,7 +527,7 @@ mod tests {
     }
 
     #[test]
-    fn test_rows() -> Result<(), String> {
+    fn test_rows() -> Result<(), ParseError> {
         let grid = "
          . . . . . . . . . . . . . . .
          . . . . . . . . . . . . . . .
@@ -569,7 +570,7 @@ mod tests {
     }
 
     #[test]
-    fn test_four_eyes_on() -> Result<(), String> {
+    fn test_four_eyes_on() -> Result<(), ParseError> {
         let grid = "
          . . . . . . . . . . . . . . .
          . . . . . . . . . . . . . . .
@@ -610,7 +611,7 @@ mod tests {
     }
 
     #[test]
-    fn test_parse() -> Result<(), String> {
+    fn test_parse() -> Result<(), ParseError> {
         let mut expected = Grid::new();
         expected.put(Black, Point(7, 7));
         expected.put(White, Point(8, 8));
