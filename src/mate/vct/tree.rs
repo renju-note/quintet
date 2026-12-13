@@ -501,7 +501,7 @@ impl Walk {
                 self.tree.zone.insert(p2);
             }
             Forbidden(p) => self.tree.zone |= Area::around(p, 5),
-            Unknown => {}
+            End::Five | NoDefence => {}
         }
     }
 

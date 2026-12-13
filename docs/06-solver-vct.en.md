@@ -806,7 +806,7 @@ extract_defences(state):                       # defender to move
     Forced(p)     → play p, extract_attacks
     else          → among the legal threat_defences(attacker_vcf.threat(state)), the proven child with the smallest PnDn::limit
     none proven   → search_defences(state), then the same again           # its children were dropped
-    still none    → Mate { end: Unknown, path: [] }   # proven because no legal defence existed
+    still none    → Mate { end: NoDefence, path: [] } # proven because no legal defence existed
 ```
 
 A proven node's children may be missing from the tables:
@@ -1066,7 +1066,7 @@ side to move, the way a player sizes up a move:
 | Transposition tables | `attacker_table` / `defender_table` (`ProofTable`), the two `LruCache`s, the nested solvers' `dead_ends`; all keyed by `State::key()`, decisions by position alone |
 | Why do decisions carry between limits only from some depth? | `transfer_from` in `ProofTable` ([§4](#section-4)) |
 | Solving with only a budget | `solve_auto` in `auto.rs` ([§5](#section-5)) |
-| Path extraction | `extract`; `End::Unknown` means no proven child to follow |
+| Path extraction | `extract`; `End::NoDefence` means no legal defence to follow |
 | Which defences a proof survives | `proof_tree`, then `ProofTree::zone` and `proves` ([§6](#section-6)) |
 | Adding a regression case | ASCII board + expected path in `solve.rs`, one assertion per relevant `SolveMode` |
 

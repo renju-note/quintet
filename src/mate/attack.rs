@@ -27,7 +27,7 @@ use crate::board::*;
 /// - `attack` on an occupied point, a forbidden move of Black's, a move
 ///   after the game is over, and a limit of 0 (unless `attack` makes five)
 ///   are `Disproven`.
-/// - An `attack` that makes five is `Proven`, with [`End::Unknown`], as
+/// - An `attack` that makes five is `Proven`, with [`End::Five`], as
 ///   [`trivial_result`](super::trivial_result) answers an attacker with a
 ///   four. An `attack` that does not, while the defender has a four, is
 ///   `Disproven`: the defender makes five.
@@ -162,7 +162,7 @@ fn after_attack(board: &Board, attacker: Player, attack: Point) -> Result<Board,
     let mut after = board.clone();
     after.put(attacker, attack);
     if after.rows(attacker, Five).next().is_some() {
-        return Err(Outcome::Proven(Mate::new(Unknown, vec![attack])));
+        return Err(Outcome::Proven(Mate::new(End::Five, vec![attack])));
     }
     if after.rows(attacker.opponent(), Four).next().is_some() {
         return Err(Outcome::Disproven);

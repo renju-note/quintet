@@ -355,7 +355,7 @@ pub trait Solver {   // : sealed::Search, which gives Self::State
 
 ```rust
 pub struct Mate { pub end: End, pub path: Vec<Point> }
-pub enum End { Fours(Point, Point), Forbidden(Point), Unknown }
+pub enum End { Fours(Point, Point), Forbidden(Point), Five, NoDefence }   // non_exhaustive
 ```
 
 - `path`: 攻め方から始まり、攻めと受けが交互に並ぶ。
@@ -366,7 +366,8 @@ pub enum End { Fours(Point, Point), Forbidden(Point), Unknown }
 | --- | --- | --- |
 | `Fours(p1, p2)` | 勝ち点の異なる四が 2 つ（`p1`、`p2`）。1 手では止まらない。棒四（`Grid` は眼の異なる 2 つの `Four` として返す）または四四。 | どちらも。ただし攻め方が黒なら棒四だけ。四四は黒の禁手なので打たれない。 |
 | `Forbidden(p)` | 四が 1 つで、唯一の止め `p` が禁手。 | 黒のみ。 |
-| `Unknown` | 勝ちは証明されたが、受け方がどう負けるかは分からない。攻め方にすでに四があり五を作る（[§6](#section-6)）か、復元でたどれる証明済みの子がなかった（[06 §6](06-solver-vct.ja.md#section-6)）。 | — |
+| `Five` | なし。手順の最後の手が攻め方の五。攻め方にすでに四があった（[§6](#section-6)）か、`solve_attack` に渡した攻め手が五を作る。 | どちらも。 |
+| `NoDefence` | 攻め方の脅威に対する合法な受けがない。止める手がすべて禁手（[06 §6](06-solver-vct.ja.md#section-6)）。 | 黒のみ。 |
 
 <a id="section-6"></a>
 
@@ -378,7 +379,7 @@ pub enum End { Fours(Point, Point), Forbidden(Point), Unknown }
 | --- | --- |
 | どちらかにすでに `Five` がある | `Disproven` |
 | 黒にすでに `Overlined` がある | `Disproven` |
-| 攻め方にすでに `Four` がある | `Proven(Mate { end: Unknown, path: [p] })`。`p` で五になる。 |
+| 攻め方にすでに `Four` がある | `Proven(Mate { end: Five, path: [p] })`。`p` で五になる。 |
 
 検査は `mate::trivial_result(board, attacker)` としても公開している。要るのは、`VCTSolver::search` を自分で呼ぶ場合だけ。
 

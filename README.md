@@ -165,7 +165,8 @@ Moves: N12,M11,K11,K10,N8,H5,H6,L8,J5,J7,M5,F3,I6,E2,D1,L4,M6,N5,L5,K5,J3,N7,J2,
   hypothetical pass.
 - `src/feature/` — point features the solvers keep for move ordering and
   VCF (shapes, swords).
-- `src/wasm.rs` — the `wasm-bindgen` surface.
+- `src/wasm.rs` — the `wasm-bindgen` surface, built for wasm only (not part
+  of the Rust API).
 
 The [`docs/`](docs/README.en.md) directory has detailed documentation in
 English and Japanese: the Renju rules, how the board code implements them,

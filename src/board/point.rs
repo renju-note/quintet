@@ -9,10 +9,43 @@ pub const SIZE: u8 = 15;
 /// there are.
 pub const POINT_COUNT: usize = SIZE as usize * SIZE as usize;
 
+/// A point of the board: `x` is the column (`A`..`O`), `y` the row
+/// (`1`..`15`), both `0..15`.
+///
+/// Every `Point` is on the board: build one with [`Self::new`], parse it
+/// (`"H8".parse()`) or decode it from its `u8` code (`Point::try_from`).
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Hash)]
-pub struct Point(pub u8, pub u8);
+pub struct Point(pub(crate) u8, pub(crate) u8);
 
 impl Point {
+    /// The point `(x, y)`, or `None` if it is off the board.
+    ///
+    /// ```
+    /// use quintet::board::Point;
+    ///
+    /// let h8 = Point::new(7, 7).unwrap();
+    /// assert_eq!(h8.to_string(), "H8");
+    /// assert_eq!((h8.x(), h8.y()), (7, 7));
+    /// assert_eq!(Point::new(15, 0), None);
+    /// ```
+    pub const fn new(x: u8, y: u8) -> Option<Self> {
+        if x < SIZE && y < SIZE {
+            Some(Self(x, y))
+        } else {
+            None
+        }
+    }
+
+    /// The column, `0` for `A`.
+    pub const fn x(self) -> u8 {
+        self.0
+    }
+
+    /// The row, `0` for `1`.
+    pub const fn y(self) -> u8 {
+        self.1
+    }
+
     /// Where the point is on its line in direction `d`: see [`Index`].
     pub fn to_index(&self, d: Direction) -> Index {
         let (x, y) = (self.0, self.1);
@@ -156,16 +189,29 @@ impl From<Points> for Vec<u8> {
 /// | `Descending` (`x` grows as `y` falls) | `x + y` | from the end with the smaller `x` |
 #[derive(PartialEq, Eq, Clone, Copy)]
 pub struct Index {
-    pub d: Direction,
-    /// Which line of direction `d`.
-    pub i: u8,
-    /// Which cell of that line.
-    pub j: u8,
+    pub(crate) d: Direction,
+    pub(crate) i: u8,
+    pub(crate) j: u8,
 }
 
 impl Index {
-    pub fn new(d: Direction, i: u8, j: u8) -> Self {
+    pub(crate) fn new(d: Direction, i: u8, j: u8) -> Self {
         Self { d, i, j }
+    }
+
+    /// The direction of the line.
+    pub fn d(&self) -> Direction {
+        self.d
+    }
+
+    /// Which line of direction `d`.
+    pub fn i(&self) -> u8 {
+        self.i
+    }
+
+    /// Which cell of that line.
+    pub fn j(&self) -> u8 {
+        self.j
     }
 
     /// The point at cell `j` of line `i` in direction `d`.
