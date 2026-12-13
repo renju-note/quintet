@@ -74,6 +74,7 @@ solution?.free();
 - Rust の `Proven` は詰みあり、`Disproven` は指定した範囲で詰みなし、`Unknown` は不明。
 - JS も同じ 3 値を `Solution.verdict`（`Verdict.Proven`・`Disproven`・`Unknown`）で受け取る。詰み手順は `Solution.path`（詰みのとき以外は空）、探索したノード数は `Solution.nodes`。
 - `solve*` が `undefined` を返すのは、読めない入力（未知のモードコード、範囲外の点コード）のときだけ。
+- `encode_xy` は盤外の点に対して、どの点のコードでもない `255` を返す。そのため盤外の石を渡しても `solve*` は `undefined` を返す。
 - `Solution` は `wasm-bindgen` のクラス。ガベージコレクタが解放するが、`free()` を呼べばその場で解放できる。
 - 上の JS 例にはノード予算がない。予算を指定するには `solve_vct_auto` を使う。
 
