@@ -481,7 +481,7 @@ What reuse gives:
 
 ```rust
 pub struct Mate { pub end: End, pub path: Vec<Point> }
-pub enum End { Fours(Point, Point), Forbidden(Point), Unknown }
+pub enum End { Fours(Point, Point), Forbidden(Point), Five, NoDefence }   // non_exhaustive
 ```
 
 - `path` alternates attacker and defender moves, attacker first.
@@ -492,7 +492,8 @@ pub enum End { Fours(Point, Point), Forbidden(Point), Unknown }
 | --- | --- | --- |
 | `Fours(p1, p2)` | Fours with two different winning points `p1`, `p2`: one block is not enough. A straight four (`Grid` reports two `Four`s with different eyes) or a double-four. | Either. An attacking Black gets it only from a straight four: a double-four is forbidden for Black and never played. |
 | `Forbidden(p)` | A single four whose only block `p` is a forbidden move. | Black only. |
-| `Unknown` | The win is proven but how the defender is lost is not told: the attacker already had a four and makes five ([§6](#section-6)), or the extractor found no proven child to follow ([06 §6](06-solver-vct.en.md#section-6)). | — |
+| `Five` | Nothing: the path's last move is the attacker's five. The attacker already had a four ([§6](#section-6)), or the attack asked of `solve_attack` makes five. | Either. |
+| `NoDefence` | No legal defence against the attacker's threat: every move that would stop it is forbidden ([06 §6](06-solver-vct.en.md#section-6)). | Black only. |
 
 <a id="section-6"></a>
 
@@ -507,7 +508,7 @@ board.)
 | --- | --- |
 | Either colour already has a `Five` | `Disproven` |
 | Black already has an `Overlined` | `Disproven` |
-| The attacker already has a `Four` | `Proven(Mate { end: Unknown, path: [p] })`: `p` makes five |
+| The attacker already has a `Four` | `Proven(Mate { end: Five, path: [p] })`: `p` makes five |
 
 The check is public too, `mate::trivial_result(board, attacker)`. Only a
 caller driving `VCTSolver::search` by hand needs it.

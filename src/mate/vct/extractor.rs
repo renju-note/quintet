@@ -78,7 +78,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
                     }
                 };
                 let Some(defence) = defence else {
-                    return Some(Mate::new(End::Unknown, vec![]));
+                    return Some(Mate::new(End::NoDefence, vec![]));
                 };
                 defence
             }

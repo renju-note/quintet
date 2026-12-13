@@ -390,7 +390,7 @@ pub fn trivial_result(board: &Board, attacker: Player) -> Option<SolveResult> {
         return Some(SolveResult::Disproven);
     }
     if let Some(eye) = board.rows(attacker, Four).flat_map(|r| r.eyes()).next() {
-        return Some(SolveResult::Proven(Mate::new(Unknown, vec![eye])));
+        return Some(SolveResult::Proven(Mate::new(End::Five, vec![eye])));
     }
     None
 }
@@ -932,7 +932,7 @@ mod tests {
         let l8 = "L8".parse::<Point>()?;
         assert_eq!(
             result(four, Black)?,
-            SolveResult::Proven(Mate::new(Unknown, vec![l8]))
+            SolveResult::Proven(Mate::new(End::Five, vec![l8]))
         );
         let board = four.parse::<Board>()?;
         let proof = Outcome::Proven(Proof { first_move: l8 });

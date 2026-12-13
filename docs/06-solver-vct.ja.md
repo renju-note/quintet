@@ -627,7 +627,7 @@ extract_defences(state):                       # 受け方の手番
     Forced(p)     → play p, extract_attacks
     else          → among the legal threat_defences(attacker_vcf.threat(state)), the proven child with the smallest PnDn::limit
     none proven   → search_defences(state), then the same again           # 子が表から消えていた
-    still none    → Mate { end: Unknown, path: [] }   # 合法な受けがなくて証明された
+    still none    → Mate { end: NoDefence, path: [] } # 合法な受けがなくて証明された
 ```
 
 証明済みのノードの子が、表に無いことがある。
@@ -824,7 +824,7 @@ tree_defences(state):                          # 受け方の手番
 | 置換表 | `attacker_table` / `defender_table`（`ProofTable`）、2 つの `LruCache`、内部ソルバーの `dead_ends`。キーはすべて `State::key()`、決着は局面のみ。 |
 | 決着が limit をまたいで効くのが一定の深さ以上である理由 | `ProofTable` の `transfer_from`（[§4](#section-4)）。 |
 | 予算だけで解く | `auto.rs` の `solve_auto`（[§5](#section-5)）。 |
-| 手順の復元 | `extract`。`End::Unknown` は、たどれる証明済みの子がなかったことを表す。 |
+| 手順の復元 | `extract`。`End::NoDefence` は、たどれる合法な受けがなかったことを表す。 |
 | 証明がどの受けのあとも成り立つか | `proof_tree` のあと `ProofTree::zone` と `proves`（[§6](#section-6)）。 |
 | 回帰テストの追加 | `solve.rs` に ASCII 盤面と期待する手順。関係する `SolveMode` ごとに 1 アサーション。 |
 

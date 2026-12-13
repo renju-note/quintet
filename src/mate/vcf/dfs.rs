@@ -128,7 +128,7 @@ impl DFSSolver {
                             zone.insert(e2);
                         }
                         Forbidden(e) => *zone |= Area::around(e, 5),
-                        Unknown => {}
+                        End::Five | NoDefence => {}
                     }
                     None
                 }

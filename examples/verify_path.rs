@@ -110,7 +110,7 @@ fn path_to_string(path: &[Point]) -> String {
 /// for White. Always legal, forbidden or not.
 fn five_points(board: &Board, r: Player) -> Vec<Point> {
     let mut points: Vec<_> = board.rows(r, Four).flat_map(|row| row.eyes()).collect();
-    points.sort_by_key(|p| (p.0, p.1));
+    points.sort_by_key(|p| (p.x(), p.y()));
     points.dedup();
     points
 }

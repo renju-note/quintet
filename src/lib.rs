@@ -2,8 +2,10 @@
 
 pub mod board;
 pub mod mate;
-pub mod wasm;
 
 mod feature;
-
-pub use mate::{solve, solve_with_stats};
+// The JS API, not part of the Rust one: built for wasm only, and natively
+// for its tests. Its items are `pub` for `wasm-bindgen`.
+#[cfg(any(target_arch = "wasm32", test))]
+#[allow(unreachable_pub)]
+mod wasm;

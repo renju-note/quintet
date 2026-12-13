@@ -96,6 +96,8 @@ slower and some cases time out.
 - `src/wasm.rs` — the `#[wasm_bindgen]` surface (`solve`, `solve_vcf`,
   `solve_vct`, `solve_vct_dfpn`, `solve_vct_auto`, each answering a
   `Solution` of `Verdict`, path and nodes; `encode_xy`/`decode_x`/`decode_y`).
+  A private module built only for `wasm32` (and natively for its tests):
+  not part of the Rust API, and `wasm-bindgen` is a wasm-only dependency.
 - `examples/solve.rs` — CLI wrapper over `mate::solve`; `examples/proof_tree.rs`
   measures `VCTSolver::proof_tree` and `proves` on the benchmark cases, and
   `examples/prove_cost.rs` what `Solver::prove` saves against `solve`, and

@@ -54,7 +54,7 @@ docs では「連」は常に [01 §3](01-renju-rules.ja.md#section-3) の row�
 
 盤上の点は `Point(x, y)` で表す。
 
-- `x`、`y` は `0..SIZE`（`SIZE` = 15）。
+- `x`、`y` は `0..SIZE`（`SIZE` = 15）。`Point` は必ず盤上の点。クレートの外では `Point::new(x, y)`（盤外なら `None`）、文字列の解析、コードの復号でだけ作れ、`x()`、`y()` で読む。
 - `x` は列で、`A` が 0、`O` が 14。
 - `y` は行で、`1` が 0、`15` が 14。
 
@@ -81,7 +81,7 @@ docs では「連」は常に [01 §3](01-renju-rules.ja.md#section-3) の row�
 - `Point::to_index(d)` と `Index::to_point()` で相互に変換する。
 - `Index::offset(step)` と `checked_offset(step)` は、線に沿って `step` マス動く。
 - `Index::max_j()` は線の最後の位置。斜めは角に近いほど短いので、線ごとに値が違う。
-- 公開しているのは、フィールドと `Index::new`、`to_point`、それに `Point::to_index`。線に沿って動く操作はクレート内だけのもの。
+- 公開しているのは、ゲッター `d()`・`i()`・`j()` と `to_point`、それに `Point::to_index` と `Row::start_index`。`Index::new` と線に沿って動く操作はクレート内だけのもの。
 
 <a id="section-2"></a>
 

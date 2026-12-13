@@ -135,22 +135,34 @@ pub enum Event {
 
 pub(super) use Event::*;
 
+/// Why the defender is lost at the end of a [`Mate`](super::Mate)'s path.
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum End {
+    /// The defender faces fours with two different winning points: one
+    /// block is not enough.
     Fours(Point, Point),
+    /// The defender, Black, faces a four whose only block is forbidden.
     Forbidden(Point),
-    Unknown,
+    /// The path's last move is the attacker's five: the attacker already had
+    /// a four ([`trivial_result`](super::trivial_result)), or the attack
+    /// asked of [`solve_attack`](super::solve_attack) makes five.
+    Five,
+    /// The defender has no legal defence against the attacker's threat:
+    /// every move that would stop it is a forbidden move of Black's.
+    NoDefence,
 }
 
-pub(super) use End::*;
+// Not `Five`, which would clash with `RowKind::Five`: write `End::Five`.
+pub(super) use End::{Forbidden, Fours, NoDefence};
 
 impl fmt::Display for End {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let s = match self {
             Fours(p1, p2) => format!("Fours({}, {})", p1, p2),
             Forbidden(p) => format!("Forbidden({})", p),
-            Unknown => "Unknown".to_string(),
+            End::Five => "Five".to_string(),
+            NoDefence => "NoDefence".to_string(),
         };
         write!(f, "{}", s)
     }

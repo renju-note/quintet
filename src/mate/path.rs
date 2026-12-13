@@ -533,13 +533,13 @@ mod tests {
         // Black's B5 is a four (B2-B5, White on B1) blocked at B6; K8 then
         // makes the straight four H8-K8 on its own.
         let board: Board = "H8,I8,J8,B2,B3,B4/B1,O15,N15".parse().unwrap();
-        let mate = Mate::new(Unknown, points("B5,B6,K8"));
+        let mate = Mate::new(End::NoDefence, points("B5,B6,K8"));
         let m = drop_redundant_fours(&board, Black, mate, 2, false, 0, |_, _| false);
         assert_eq!(path(&m), "K8");
         assert!(matches!(m.end, Fours(_, _)));
         // A path that needs its first four keeps it: without B5 there is no
         // five at B6 to threaten.
-        let mate = Mate::new(Unknown, points("B5,B6,B7"));
+        let mate = Mate::new(End::NoDefence, points("B5,B6,B7"));
         assert_eq!(
             path(&drop_redundant_fours(
                 &board,
@@ -563,17 +563,17 @@ mod tests {
         // makes the straight four H8-K8.
         let board: Board = "H8,I8/O1,O2,O3,A1,A2,A3".parse().unwrap();
         let drop = |mate| drop_redundant_fours(&board, Black, mate, 4, true, 0, |_, _| true);
-        let m = drop(Mate::new(Unknown, points("J8,O4,O5,A4,A5,A15,K8")));
+        let m = drop(Mate::new(End::NoDefence, points("J8,O4,O5,A4,A5,A15,K8")));
         assert_eq!(path(&m), "J8,A15,K8");
         assert!(matches!(m.end, Fours(_, _)));
         // Without threats, there is no counter-four to drop.
-        let mate = Mate::new(Unknown, points("J8,O4,O5,A15,K8"));
+        let mate = Mate::new(End::NoDefence, points("J8,O4,O5,A15,K8"));
         let m = drop_redundant_fours(&board, Black, mate, 4, false, 0, |_, _| true);
         assert_eq!(path(&m), "J8,O4,O5,A15,K8");
         // Black's block at O5 makes the four O5-O8, which White blocks at
         // O9: that is no defence against the three, so the pair is kept.
         let board: Board = "H8,I8,O6,O7,O8/O1,O2,O3".parse().unwrap();
-        let mate = Mate::new(Unknown, points("J8,O4,O5,O9,K8"));
+        let mate = Mate::new(End::NoDefence, points("J8,O4,O5,O9,K8"));
         let m = drop_redundant_fours(&board, Black, mate, 4, true, 0, |_, _| true);
         assert_eq!(path(&m), "J8,O4,O5,O9,K8");
     }

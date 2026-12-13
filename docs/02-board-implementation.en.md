@@ -50,7 +50,9 @@ The layers, bottom up, and the sections that describe them:
 
 A point is a `Point(x, y)`:
 
-- `x` and `y` are in `0..SIZE` (`SIZE` = 15).
+- `x` and `y` are in `0..SIZE` (`SIZE` = 15). Every `Point` is on the
+  board: outside the crate one is made only by `Point::new(x, y)` (`None`
+  off the board), parsing or decoding, and read by `x()` and `y()`.
 - `x` is the vertical line: `A` is 0, `O` is 14.
 - `y` is the horizontal line: `1` is 0, `15` is 14.
 
@@ -84,8 +86,9 @@ The triple `(Direction, i, j)` is an `Index`:
   the line.
 - `Index::max_j()` is the last position on the line. Diagonals get shorter
   towards the corners, so it varies by line.
-- Public: the fields, `Index::new` and `to_point`, with `Point::to_index`.
-  The moves along the line are crate-private.
+- Public: the getters `d()`, `i()`, `j()` and `to_point`, with
+  `Point::to_index` and `Row::start_index`. `Index::new` and the moves
+  along the line are crate-private.
 
 <a id="section-2"></a>
 
