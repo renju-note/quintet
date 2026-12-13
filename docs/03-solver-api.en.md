@@ -25,7 +25,7 @@ check. The result is `I8,G8,K7,H10,J6,E10,I7,K5,I6`.
 use quintet::board::{Board, Player, Points};
 use quintet::mate::{solve, SolveLimits, SolveMode, SolveResult};
 
-fn main() -> Result<(), &'static str> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let board: Board = "H8,H7,I9,G7,J8,J9,G9,F10".parse()?;
     let limits = SolveLimits::new(5)
         .with_threat_limit(3)
@@ -251,8 +251,9 @@ SolveLimits::new(limit)
 | `threat_limit` | Attacker moves in the nested VCF that decides whether a move is a *threat* ([06 §2](06-solver-vct.en.md#section-2)). `0`: fours only. `1`: fours and threes. `2`+: also moves that set up a four-three, and deeper preparation (`test_vct_fukumi_move` needs `3`). | VCT |
 | `max_nodes` | Total work, in nodes ([§3](#section-3)). | every mode |
 
-The `with_*` methods return a new value, so fields added later do not break
-callers that build limits this way. To pass a [`NodeBudget`](#section-3)
+`SolveLimits` is `#[non_exhaustive]`: build it with `new` and the `with_*`
+methods, which return a new value, so that fields added later break no
+caller. To pass a [`NodeBudget`](#section-3)
 with a stop signal (such as a deadline) to a one-shot call, use
 `solve_with_budget`, `prove_with_budget` or `solve_path_with_budget`.
 

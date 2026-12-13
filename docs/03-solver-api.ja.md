@@ -28,7 +28,7 @@ Rust、CLI、JavaScript の例は、同じ局面の黒の追い詰めを解く�
 use quintet::board::{Board, Player, Points};
 use quintet::mate::{solve, SolveLimits, SolveMode, SolveResult};
 
-fn main() -> Result<(), &'static str> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let board: Board = "H8,H7,I9,G7,J8,J9,G9,F10".parse()?;
     let limits = SolveLimits::new(5)
         .with_threat_limit(3)
@@ -207,7 +207,7 @@ SolveLimits::new(limit)
 | `threat_limit` | 「この手は追い手か」を判定する内部四追いの攻め手数（[06 §2](06-solver-vct.ja.md#section-2)）。`0` では四だけ、`1` では四と三を対象にする。`2` 以上では、四三を準備する手など、さらに深い含み手も対象になる（`test_vct_fukumi_move` には `3` が必要）。 | VCT |
 | `max_nodes` | 総仕事量（ノード数、[§3](#section-3)）。 | 全モード |
 
-`with_*` は新しい値を返す。後でフィールドが増えても、この書き方なら呼び出し側は壊れない。使い捨ての呼び出しに停止判定付きの [`NodeBudget`](#section-3)（期限チェックなど）を渡したい場合は、`solve_with_budget`、`prove_with_budget`、`solve_path_with_budget` のいずれかを使う。
+`SolveLimits` は `#[non_exhaustive]` なので、`new` と `with_*`（新しい値を返す）で組み立てる。後でフィールドが増えても呼び出し側は壊れない。使い捨ての呼び出しに停止判定付きの [`NodeBudget`](#section-3)（期限チェックなど）を渡したい場合は、`solve_with_budget`、`prove_with_budget`、`solve_path_with_budget` のいずれかを使う。
 
 ### 予算だけで解く: `VCTAUTO`
 

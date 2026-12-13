@@ -71,7 +71,7 @@ quintet = { git = "https://github.com/renju-note/quintet" }
 use quintet::board::*;
 use quintet::mate::*;
 
-fn main() -> Result<(), &'static str> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Moves alternating Black, White, ...: Black H8, I9, J8, G9 and
     // White H7, G7, J9, F10.
     let board: Board = "H8,H7,I9,G7,J8,J9,G9,F10".parse()?;
