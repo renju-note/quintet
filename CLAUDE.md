@@ -18,6 +18,7 @@ cargo test --release -- --ignored   # also run the slow tests
 cargo fmt --check
 cargo clippy --all-targets
 cargo build --target wasm32-unknown-unknown   # verify the wasm target still compiles
+scripts/semver-check.sh main [title]          # does the Rust API break against main? (cargo-semver-checks)
 wasm-pack build --scope renju-note            # what the npm release workflow runs
 
 # Solver benchmark (benches/solvers.rs, cases in benches/cases/)
@@ -197,6 +198,15 @@ slower and some cases time out.
   to npm.
 - `wasm-pack-release.yml` keeps its name: npm trusted publishing is tied to
   it.
+- The crate and the npm package share one version: a breaking change to
+  either API is a major release of both. The crate is not on crates.io.
+- `.github/workflows/semver.yml` runs `scripts/semver-check.sh` on every
+  PR: `cargo-semver-checks` against the base, failing when the Rust API
+  breaks and the PR title has no `!`. It does not see the JS API, so a
+  breaking change to `src/wasm.rs` needs the `!` all the same.
+- `rust-version` in `Cargo.toml` is the MSRV (let chains need 1.88), and
+  the `msrv` job in `ci.yml` builds with it. Raise it only when a change
+  needs a newer Rust, and say so in the PR.
 
 ## Glossary
 
