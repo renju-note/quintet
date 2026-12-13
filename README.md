@@ -30,7 +30,7 @@ npm install @renju-note/quintet
 ```
 
 ```js
-import init, { solve_vct_dfpn, encode_xy, decode_x, decode_y } from "@renju-note/quintet";
+import init, { solve_vct_dfpn, Verdict, encode_xy, decode_x, decode_y } from "@renju-note/quintet";
 
 await init();
 
@@ -39,10 +39,10 @@ await init();
 const blacks = [encode_xy(7, 7), encode_xy(7, 6)]; // H8, H7
 const whites = [encode_xy(6, 6)];                  // G7
 
-// solve_vct_dfpn(blacks, whites, blackToMove, limit) -> Uint8Array | undefined
-const path = solve_vct_dfpn(blacks, whites, true, 10);
-if (path) {
-  const moves = Array.from(path, (p) => [decode_x(p), decode_y(p)]);
+// solve_vct_dfpn(blacks, whites, blackToMove, limit) -> Solution | undefined
+const solution = solve_vct_dfpn(blacks, whites, true, 10);
+if (solution?.verdict === Verdict.Proven) {
+  const moves = Array.from(solution.path, (p) => [decode_x(p), decode_y(p)]);
   // moves alternates attacker, defender, attacker, ...
 }
 ```
@@ -51,14 +51,23 @@ Exported functions (`src/wasm.rs`):
 
 | Function | Description |
 | --- | --- |
-| `solve(mode, limit, blacks, whites, black, threat_limit)` | General entry point. `mode` is a numeric `SolveMode` code: `0` = VCF, `10` = VCT (DFS), `15` = VCT (PNS), `16` = VCT (df-pn). |
+| `solve(mode, limit, blacks, whites, black, threat_limit)` | General entry point. `mode` is a numeric `SolveMode` code: `0` = VCF, `10` = VCT (DFS), `15` = VCT (PNS), `16` = VCT (df-pn), `17` = VCT with only a node budget. |
 | `solve_vcf(blacks, whites, black, limit)` | Shorthand for `mode = 0`. |
 | `solve_vct(blacks, whites, black, limit)` | Shorthand for `mode = 10`, `threat_limit = limit`. |
 | `solve_vct_dfpn(blacks, whites, black, limit)` | Shorthand for `mode = 16`, `threat_limit = limit`. The recommended VCT solver. |
-| `encode_xy(x, y)` / `decode_x(code)` / `decode_y(code)` | Point encoding helpers. |
+| `solve_vct_auto(blacks, whites, black, max_nodes)` | Shorthand for `mode = 17`: df-pn bounded only by `max_nodes`. |
+| `encode_xy(x, y)` / `decode_x(code)` / `decode_y(code)` | Point encoding helpers. `decode_*` return `undefined` for a code that is not a point. |
 
-All solvers return the winning path as encoded points, or nothing if no win
-is found within the limits.
+Every solver returns a `Solution`:
+
+| Property | Meaning |
+| --- | --- |
+| `verdict` | `Verdict.Proven` (a mate), `Verdict.Disproven` (no mate within the limits) or `Verdict.Unknown` (gave up: the node budget ran out). |
+| `path` | The winning line as encoded points, attacker first; empty unless proven. |
+| `nodes` | The nodes the search visited. |
+
+A solver returns `undefined` only for input it cannot read: an unknown mode
+code, or a point code out of range.
 
 ### From Rust
 

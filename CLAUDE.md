@@ -94,8 +94,8 @@ slower and some cases time out.
     `nested_vcf` (`NestedVCF`, the per-side VCF sub-search) and `proof`
     (proof/disproof numbers) as the things they use.
 - `src/wasm.rs` — the `#[wasm_bindgen]` surface (`solve`, `solve_vcf`,
-  `solve_vct`, `solve_vct_dfpn`, `solve_vct_auto`,
-  `encode_xy`/`decode_x`/`decode_y`).
+  `solve_vct`, `solve_vct_dfpn`, `solve_vct_auto`, each answering a
+  `Solution` of `Verdict`, path and nodes; `encode_xy`/`decode_x`/`decode_y`).
 - `examples/solve.rs` — CLI wrapper over `mate::solve`; `examples/proof_tree.rs`
   measures `VCTSolver::proof_tree` and `proves` on the benchmark cases, and
   `examples/prove_cost.rs` what `Solver::prove` saves against `solve`, and
