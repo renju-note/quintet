@@ -436,6 +436,7 @@ pub struct Selection {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::board::ParseError;
     use crate::board::Player::Black;
     use crate::board::{Board, Point};
     use crate::mate::budget::NodeBudget;
@@ -447,7 +448,7 @@ mod tests {
     /// by another order of the moves, one that plays the point before it is
     /// forbidden: a disproof stored for it would be wrong there.
     #[test]
-    fn test_a_forbidden_attack_leaves_nothing_in_the_table() -> Result<(), String> {
+    fn test_a_forbidden_attack_leaves_nothing_in_the_table() -> Result<(), ParseError> {
         // H8 is a double three (F8-G8-H8 and H6-H7-H8).
         let board = "F8,G8,H6,H7/A1,A3,A5,A7".parse::<Board>()?;
         let h8 = "H8".parse::<Point>()?;
@@ -474,7 +475,7 @@ mod tests {
     /// threshold however large they are: a number of `INF` would end the
     /// search there with nothing decided (`vct_auto_long`).
     #[test]
-    fn test_an_attackers_node_takes_weak_disproof_numbers() -> Result<(), String> {
+    fn test_an_attackers_node_takes_weak_disproof_numbers() -> Result<(), ParseError> {
         let attacks = [
             Candidate::new("H8".parse::<Point>()?, 1),
             Candidate::new("I8".parse::<Point>()?, 1),
@@ -499,7 +500,7 @@ mod tests {
     /// A defender's node still sums its children's proof numbers, up to
     /// `MAX_OPEN`, so it stays open under the root's threshold.
     #[test]
-    fn test_a_defenders_node_with_huge_proof_numbers_stays_open() -> Result<(), String> {
+    fn test_a_defenders_node_with_huge_proof_numbers_stays_open() -> Result<(), ParseError> {
         let defences = [
             Candidate::new("H8".parse::<Point>()?, 1),
             Candidate::new("I8".parse::<Point>()?, 1),

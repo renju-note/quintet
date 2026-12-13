@@ -56,7 +56,9 @@ slower and some cases time out.
   each side: where a five can be made, and how close each player is),
   `Row`/`RowKind` (three, four, five, overline..., each one or
   two segments), `forbidden.rs` (Renju forbidden-move detection for Black),
-  `zobrist.rs` (hashing for transposition tables), `area.rs` (`Area`, a
+  `zobrist.rs` (hashing for transposition tables), `error.rs`
+  (`ParseError`, what every `FromStr` / `TryFrom` of the API fails with),
+  `area.rs` (`Area`, a
   bitset of points, e.g. the zone a failed VCF search reports) and
   `shape.rs` (`Shape`, what a stone at an empty point would make on one
   line — two, three, four... — `Board::shape_at`).
@@ -92,8 +94,8 @@ slower and some cases time out.
     `nested_vcf` (`NestedVCF`, the per-side VCF sub-search) and `proof`
     (proof/disproof numbers) as the things they use.
 - `src/wasm.rs` — the `#[wasm_bindgen]` surface (`solve`, `solve_vcf`,
-  `solve_vct`, `solve_vct_dfpn`, `solve_vct_auto`,
-  `encode_xy`/`decode_x`/`decode_y`).
+  `solve_vct`, `solve_vct_dfpn`, `solve_vct_auto`, each answering a
+  `Solution` of `Verdict`, path and nodes; `encode_xy`/`decode_x`/`decode_y`).
 - `examples/solve.rs` — CLI wrapper over `mate::solve`; `examples/proof_tree.rs`
   measures `VCTSolver::proof_tree` and `proves` on the benchmark cases, and
   `examples/prove_cost.rs` what `Solver::prove` saves against `solve`, and
@@ -143,6 +145,9 @@ slower and some cases time out.
   `RootReport`, `ProofTree`). Everything else is `pub(crate)`: `src/lib.rs`
   warns on `unreachable_pub`, and `feature/` is a private module. Making
   an item public is a decision about the API, not a convenience.
+- A public enum that may gain variants, and a public struct with public
+  fields, is `#[non_exhaustive]` (a struct then needs a constructor), so
+  that adding one later is not a breaking change.
 - Performance matters: this is a search engine. Prefer bit operations and
   fixed-size arrays over allocation in hot paths; avoid `clone()` of boards
   and states in the search loop.

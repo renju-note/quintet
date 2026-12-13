@@ -28,7 +28,7 @@ Rust、CLI、JavaScript の例は、同じ局面の黒の追い詰めを解く�
 use quintet::board::{Board, Player, Points};
 use quintet::mate::{solve, SolveLimits, SolveMode, SolveResult};
 
-fn main() -> Result<(), &'static str> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let board: Board = "H8,H7,I9,G7,J8,J9,G9,F10".parse()?;
     let limits = SolveLimits::new(5)
         .with_threat_limit(3)
@@ -57,21 +57,24 @@ cargo run --release --example solve -- vct_dfpns 5 3 o H8,H7,I9,G7,J8,J9,G9,F10
 - 引数の `16` は df-pn、`true` は黒を攻め方にする指定。
 
 ```js
-import init, { solve, encode_xy, decode_x, decode_y } from "@renju-note/quintet";
+import init, { solve, Verdict, encode_xy, decode_x, decode_y } from "@renju-note/quintet";
 
 await init();
 const blacks = [[7, 7], [8, 8], [9, 7], [6, 8]].map(([x, y]) => encode_xy(x, y));
 const whites = [[7, 6], [6, 6], [9, 8], [5, 9]].map(([x, y]) => encode_xy(x, y));
-const path = solve(16, 5, blacks, whites, true, 3);
-if (path !== undefined) {
-  console.log(Array.from(path, p => [decode_x(p), decode_y(p)]));
+const solution = solve(16, 5, blacks, whites, true, 3);
+if (solution?.verdict === Verdict.Proven) {
+  console.log(Array.from(solution.path, p => [decode_x(p), decode_y(p)]));
 }
+solution?.free();
 ```
 
 ### 結果の違い
 
 - Rust の `Proven` は詰みあり、`Disproven` は指定した範囲で詰みなし、`Unknown` は不明。
-- JS は、詰み手順か `undefined` を返す。詰みなし・予算切れ・不正な点コードなどは区別しない。
+- JS も同じ 3 値を `Solution.verdict`（`Verdict.Proven`・`Disproven`・`Unknown`）で受け取る。詰み手順は `Solution.path`（詰みのとき以外は空）、探索したノード数は `Solution.nodes`。
+- `solve*` が `undefined` を返すのは、読めない入力（未知のモードコード、範囲外の点コード）のときだけ。
+- `Solution` は `wasm-bindgen` のクラス。ガベージコレクタが解放するが、`free()` を呼べばその場で解放できる。
 - 上の JS 例にはノード予算がない。予算を指定するには `solve_vct_auto` を使う。
 
 結果の読み方は [§5](#section-5)、探索前の特殊な局面は [§6](#section-6) を参照。通常の利用は [§1](#section-1) と [§2](#section-2) を読めばよい。ソルバーを保持して何度も問う場合だけ [§4](#section-4) に進む。
@@ -104,7 +107,7 @@ pub fn solve(mode: SolveMode, board: &Board, attacker: Player, limits: SolveLimi
 
 - ソルバーを作って 1 回走らせ、捨てる。
 - `limits` で深さと、任意でノード予算を指定する。
-- 答えは 3 値。`wasm.rs` もこれを呼び、答えを「詰み手順」か「なし」にまとめて返す。
+- 答えは 3 値。`wasm.rs` もこれ（`solve_with_stats`）を呼び、3 値を `Verdict` としてそのまま返す。
 
 完全な呼び出し例は [冒頭の Rust 例](#quick-start) を参照。
 
@@ -207,7 +210,7 @@ SolveLimits::new(limit)
 | `threat_limit` | 「この手は追い手か」を判定する内部四追いの攻め手数（[06 §2](06-solver-vct.ja.md#section-2)）。`0` では四だけ、`1` では四と三を対象にする。`2` 以上では、四三を準備する手など、さらに深い含み手も対象になる（`test_vct_fukumi_move` には `3` が必要）。 | VCT |
 | `max_nodes` | 総仕事量（ノード数、[§3](#section-3)）。 | 全モード |
 
-`with_*` は新しい値を返す。後でフィールドが増えても、この書き方なら呼び出し側は壊れない。使い捨ての呼び出しに停止判定付きの [`NodeBudget`](#section-3)（期限チェックなど）を渡したい場合は、`solve_with_budget`、`prove_with_budget`、`solve_path_with_budget` のいずれかを使う。
+`SolveLimits` は `#[non_exhaustive]` なので、`new` と `with_*`（新しい値を返す）で組み立てる。後でフィールドが増えても呼び出し側は壊れない。使い捨ての呼び出しに停止判定付きの [`NodeBudget`](#section-3)（期限チェックなど）を渡したい場合は、`solve_with_budget`、`prove_with_budget`、`solve_path_with_budget` のいずれかを使う。
 
 ### 予算だけで解く: `VCTAUTO`
 
@@ -402,5 +405,5 @@ pub enum End { Fours(Point, Point), Forbidden(Point), Unknown }
 | 同じことを受けの各手について読む | `VCTState::defending`、`VCTSolver::search`、`root_report` |
 | どの手が追い詰めを止めるかを 1 手ずつ知る | 解いた直後に `VCTSolver::proof_tree`、手ごとに `ProofTree::zone` と `VCTSolver::proves` |
 | 直前の手が追い手か知る | その手を打った側の手番で `VCFState::from_board` を作り、`DFSSolver::prove` を呼ぶ |
-| JS から詰み手順を読む | `wasm::solve` は手順を `u8` の点コード（[02 §1](02-board-implementation.ja.md#section-1)）で返す。`decode_x` / `decode_y` で読む |
+| JS から答えを読む | `wasm::solve` は `Solution` を返す。`verdict` と、`u8` の点コード（[02 §1](02-board-implementation.ja.md#section-1)）の `path`。`decode_x` / `decode_y` で読む（点でないコードには `undefined`） |
 | モードを追加する | `SolveMode` と、その `TryFrom<u8>`、`FromStr`、`ask` の `match`（`solve.rs`、`attack.rs`） |

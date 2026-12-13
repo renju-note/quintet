@@ -21,6 +21,7 @@ use crate::board::*;
 /// Both may be set: the path is made shortest first, then its redundant
 /// fours are dropped.
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
+#[non_exhaustive]
 pub struct PathOptions {
     /// Report the mate proven at the smallest limit the solver proves one:
     /// the fewest attacks against the defender's best replies. Costs further

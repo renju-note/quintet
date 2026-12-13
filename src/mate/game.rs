@@ -136,6 +136,7 @@ pub enum Event {
 pub(super) use Event::*;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
+#[non_exhaustive]
 pub enum End {
     Fours(Point, Point),
     Forbidden(Point),
@@ -161,7 +162,7 @@ mod tests {
     use crate::board::Player::{Black, White};
 
     #[test]
-    fn test_position_hash_separates_the_turn() -> Result<(), String> {
+    fn test_position_hash_separates_the_turn() -> Result<(), ParseError> {
         let board = "H8,J9/I9".parse::<Board>()?;
         let mut game = Game::new(&board, Black);
         let hash = game.position_hash();
@@ -258,7 +259,7 @@ mod tests {
     }
 
     #[test]
-    fn test_check_event_without_a_last_move() -> Result<(), String> {
+    fn test_check_event_without_a_last_move() -> Result<(), ParseError> {
         // At the root there is no last move to look around, so every four
         // of the side that just moved counts.
         let board = "H8,I8,J8,K8/G8".parse::<Board>()?;

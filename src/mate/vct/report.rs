@@ -77,6 +77,7 @@ impl RootMove {
 
 /// Where the attacker's VCT stood after one of the root's moves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MoveStatus {
     /// Never searched, and nothing in the tables: only the estimate the
     /// search would start it from is known.

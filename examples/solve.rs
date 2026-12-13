@@ -3,16 +3,16 @@ use quintet::mate::*;
 use std::env;
 use std::time::Instant;
 
-fn main() -> Result<(), &'static str> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = env::args().collect::<Vec<String>>();
 
     let mode = args[1].parse::<SolveMode>()?;
     println!("Mode: {:?}", mode);
 
-    let limit = args[2].parse::<u8>().map_err(|_| "ParseIntError")?;
+    let limit = args[2].parse::<u8>()?;
     println!("Limit: {:?}", limit);
 
-    let threat_limit = args[3].parse::<u8>().map_err(|_| "ParseIntError")?;
+    let threat_limit = args[3].parse::<u8>()?;
     println!("ThreatLimit: {:?}", threat_limit);
 
     let attacker = args[4].parse::<Player>()?;

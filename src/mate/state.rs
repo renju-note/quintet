@@ -112,7 +112,7 @@ mod tests {
     /// The remaining limit separates otherwise identical positions in the
     /// memos that want one entry per limit.
     #[test]
-    fn test_key_hash_separates_the_limit() -> Result<(), String> {
+    fn test_key_hash_separates_the_limit() -> Result<(), ParseError> {
         let board = "H8,J9/I9".parse::<Board>()?;
         let state = VCFState::from_board(&board, Black, 5);
         let key = state.key();
@@ -126,7 +126,7 @@ mod tests {
     /// the turn comes back to the attacker, i.e. per attack-defence pair,
     /// and undo gives it back.
     #[test]
-    fn test_play_and_undo_count_the_attackers_moves() -> Result<(), String> {
+    fn test_play_and_undo_count_the_attackers_moves() -> Result<(), ParseError> {
         let board = "H8/I9".parse::<Board>()?;
         let mut state = VCFState::from_board(&board, Black, 3);
         let before = state.key();

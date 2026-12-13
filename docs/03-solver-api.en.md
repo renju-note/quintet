@@ -25,7 +25,7 @@ check. The result is `I8,G8,K7,H10,J6,E10,I7,K5,I6`.
 use quintet::board::{Board, Player, Points};
 use quintet::mate::{solve, SolveLimits, SolveMode, SolveResult};
 
-fn main() -> Result<(), &'static str> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let board: Board = "H8,H7,I9,G7,J8,J9,G9,F10".parse()?;
     let limits = SolveLimits::new(5)
         .with_threat_limit(3)
@@ -55,22 +55,27 @@ run in an environment that can load WebAssembly. Coordinates start at zero:
 `H8` is `(7, 7)`. `16` selects df-pn; `true` selects Black as the attacker.
 
 ```js
-import init, { solve, encode_xy, decode_x, decode_y } from "@renju-note/quintet";
+import init, { solve, Verdict, encode_xy, decode_x, decode_y } from "@renju-note/quintet";
 
 await init();
 const blacks = [[7, 7], [8, 8], [9, 7], [6, 8]].map(([x, y]) => encode_xy(x, y));
 const whites = [[7, 6], [6, 6], [9, 8], [5, 9]].map(([x, y]) => encode_xy(x, y));
-const path = solve(16, 5, blacks, whites, true, 3);
-if (path !== undefined) {
-  console.log(Array.from(path, p => [decode_x(p), decode_y(p)]));
+const solution = solve(16, 5, blacks, whites, true, 3);
+if (solution?.verdict === Verdict.Proven) {
+  console.log(Array.from(solution.path, p => [decode_x(p), decode_y(p)]));
 }
+solution?.free();
 ```
 
 In Rust, `Proven` means a mate exists, `Disproven` means none within the
-specified bounds, and `Unknown` means unknown. JS returns a winning line or
-`undefined`; it does not distinguish no mate, budget exhaustion, invalid
-point codes, and similar failures. The JS example has no node budget; use
-`solve_vct_auto` to specify one.
+specified bounds, and `Unknown` means unknown. JS gets the same three as
+`Solution.verdict` (`Verdict.Proven`, `Disproven`, `Unknown`), with the
+winning line in `Solution.path` (empty unless proven) and the nodes the
+search visited in `Solution.nodes`. Every `solve*` returns `undefined` only
+for input it cannot read: an unknown mode code or a point code out of range.
+`Solution` is a `wasm-bindgen` class: the garbage collector frees it, and
+`free()` frees it at once. The
+JS example has no node budget; use `solve_vct_auto` to specify one.
 
 Read [§5](#section-5) to interpret the line and [§6](#section-6) for special
 input positions. For ordinary use, continue with [§1](#section-1) and
@@ -108,8 +113,8 @@ pub fn solve(mode: SolveMode, board: &Board, attacker: Player, limits: SolveLimi
 
 - Builds a solver, runs it once, drops it.
 - `limits` carries the depths and an optional node budget.
-- The answer has three values. `wasm.rs` calls it too, and reduces the
-  answer to the winning line or nothing.
+- The answer has three values. `wasm.rs` calls it too (`solve_with_stats`),
+  and passes the three on as `Verdict`.
 
 See the [Rust quick start](#quick-start) for a complete calling example.
 
@@ -251,8 +256,9 @@ SolveLimits::new(limit)
 | `threat_limit` | Attacker moves in the nested VCF that decides whether a move is a *threat* ([06 §2](06-solver-vct.en.md#section-2)). `0`: fours only. `1`: fours and threes. `2`+: also moves that set up a four-three, and deeper preparation (`test_vct_fukumi_move` needs `3`). | VCT |
 | `max_nodes` | Total work, in nodes ([§3](#section-3)). | every mode |
 
-The `with_*` methods return a new value, so fields added later do not break
-callers that build limits this way. To pass a [`NodeBudget`](#section-3)
+`SolveLimits` is `#[non_exhaustive]`: build it with `new` and the `with_*`
+methods, which return a new value, so that fields added later break no
+caller. To pass a [`NodeBudget`](#section-3)
 with a stop signal (such as a deadline) to a one-shot call, use
 `solve_with_budget`, `prove_with_budget` or `solve_path_with_budget`.
 
@@ -529,5 +535,5 @@ caller driving `VCTSolver::search` by hand needs it.
 | Read each root move's pn, dn and nodes, decided or not | `VCTSolver::root_report` after any search |
 | Ask the same of each defence | `VCTState::defending`, `VCTSolver::search`, then `root_report` |
 | Know whether the last move was a threat | `VCFState::from_board` with its player to move, then `DFSSolver::prove` |
-| Read the winning line from JS | `wasm::solve` returns the path as `u8` point codes ([02 §1](02-board-implementation.en.md#section-1)); `decode_x` / `decode_y` |
+| Read the answer from JS | `wasm::solve` returns a `Solution`: `verdict`, and `path` as `u8` point codes ([02 §1](02-board-implementation.en.md#section-1)); `decode_x` / `decode_y` (`undefined` for a code that is not a point) |
 | Add a solve mode | `SolveMode`, its `TryFrom<u8>` and `FromStr`, and the `match`es in `ask` (`solve.rs`, `attack.rs`) |

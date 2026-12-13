@@ -42,7 +42,7 @@ mod tests {
     use crate::board::Direction::*;
 
     #[test]
-    fn test_mark_and_take() -> Result<(), String> {
+    fn test_mark_and_take() -> Result<(), ParseError> {
         let mut stale = StaleLines::all();
         assert_eq!(stale.take().len(), LINE_COUNT);
         assert!(stale.is_empty());

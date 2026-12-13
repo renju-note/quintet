@@ -197,6 +197,7 @@ mod tests {
     use super::Shape::*;
     use super::{Shape, ShapeMap, cell_codes};
     use crate::board::Direction::Vertical;
+    use crate::board::ParseError;
     use crate::board::Player::{self, *};
     use crate::board::RowKind;
     use crate::board::{Bits, Board, Grid, Index, LINE_COUNT, Line, Points};
@@ -223,7 +224,7 @@ mod tests {
     }
 
     #[test]
-    fn test_shapes() -> Result<(), String> {
+    fn test_shapes() -> Result<(), ParseError> {
         let board = "
          . . . . . . . . . . . . . . .
          . . . . . . . . . . . . . . .
@@ -277,7 +278,7 @@ mod tests {
     }
 
     #[test]
-    fn test_looks_forbidden() -> Result<(), String> {
+    fn test_looks_forbidden() -> Result<(), ParseError> {
         // H8 is a double-three for Black, and one of White's four eyes.
         let board = "
          . . . . . . . . . . . . . . .
@@ -315,7 +316,7 @@ mod tests {
 
     /// The map has to say what a fresh one says after any run of moves.
     #[test]
-    fn test_lazy_matches_a_fresh_one() -> Result<(), String> {
+    fn test_lazy_matches_a_fresh_one() -> Result<(), ParseError> {
         let mut board = "H8,I9,J9,H7".parse::<Board>()?;
         let mut map = ShapeMap::from_board(&board);
         let moves = "G7,K9,H9,F6,G8,I7".parse::<Points>()?.into_vec();
