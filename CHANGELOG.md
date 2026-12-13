@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0](https://github.com/renju-note/quintet/compare/v0.13.3...v1.0.0) - 2026-12-13
+
+### Added
+
+- [**breaking**] prepare the public API for 1.0 ([#224](https://github.com/renju-note/quintet/pull/224))
+
+### Fixed
+
+- *(wasm)* answer 255, no point's code, from encode_xy off the board ([#227](https://github.com/renju-note/quintet/pull/227))
+- *(vct)* stop reporting an open root as disproven when its numbers overflow ([#220](https://github.com/renju-note/quintet/pull/220))
+
+### Other
+
+- declare the MSRV and check API breaks on every PR ([#226](https://github.com/renju-note/quintet/pull/226))
+- [**breaking**] tidy the Rust API for 1.0 ([#225](https://github.com/renju-note/quintet/pull/225))
+- *(vct)* favour attacks near the last two moves ([#222](https://github.com/renju-note/quintet/pull/222))
+- *(vct)* weak disproof numbers at OR nodes ([#221](https://github.com/renju-note/quintet/pull/221))
+
 ## [0.13.3](https://github.com/renju-note/quintet/compare/v0.13.2...v0.13.3) - 2026-12-09
 
 ### Added
