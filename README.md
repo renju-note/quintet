@@ -181,10 +181,14 @@ cargo bench --bench solvers               # solver benchmark (see docs/07-benchm
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo build --target wasm32-unknown-unknown
+scripts/semver-check.sh main              # does the public Rust API break against main?
 ```
 
 Everything under `src/` must stay compilable for `wasm32-unknown-unknown`:
 no threads, no filesystem, no `std::time` in library code.
+
+The oldest supported Rust is `rust-version` in `Cargo.toml` (1.88); CI
+checks it.
 
 ## Release
 
@@ -205,6 +209,21 @@ Releases are made with [release-plz](https://release-plz.dev)
    which checks that the tag matches `Cargo.toml`, runs
    `wasm-pack build --scope renju-note` and publishes the package to npm
    with trusted publishing.
+
+Versioning:
+
+- The crate and the npm package share one version, the `vX.Y.Z` tag. A
+  breaking change to either the Rust API or the JS API is a new major
+  version of both.
+- A PR that breaks the API says so with a `!` in its title (see
+  [CLAUDE.md](CLAUDE.md)). The Semver workflow
+  ([`.github/workflows/semver.yml`](.github/workflows/semver.yml)) runs
+  `cargo-semver-checks` against the PR's base and fails when the Rust API
+  breaks without one. It cannot see the JS API: a change to `src/wasm.rs`
+  needs the `!` by hand.
+- The crate is not published to crates.io (`publish = false`); Rust users
+  depend on the git repository, at a tag.
+- Raising `rust-version` is not a breaking change, but say so in the PR.
 
 To build the package locally:
 

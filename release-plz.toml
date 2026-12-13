@@ -9,5 +9,6 @@
 git_only = true
 # Release only when a release PR is merged, not on every push to main.
 release_always = false
-# cargo-semver-checks needs a published baseline.
+# cargo-semver-checks needs a published baseline here. The Semver workflow
+# (.github/workflows/semver.yml) checks every PR against its base instead.
 semver_check = false
