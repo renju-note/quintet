@@ -7,12 +7,13 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
-    - uses: dtolnay/rust-toolchain@stable
+    - uses: actions/checkout@v7.0.1
+    - uses: dtolnay/rust-toolchain@v1
       with:
+        toolchain: stable
         components: rustfmt, clippy
         targets: wasm32-unknown-unknown
-    - uses: Swatinem/rust-cache@v2
+    - uses: Swatinem/rust-cache@v2.9.3
     - run: cargo fmt --check
     - run: cargo clippy --all-targets -- -D warnings
     - run: cargo test --release
@@ -22,13 +23,13 @@ jobs:
   msrv:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v7.0.1
     - id: msrv
       run: echo "version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)" >> "$GITHUB_OUTPUT"
-    - uses: dtolnay/rust-toolchain@master
+    - uses: dtolnay/rust-toolchain@v1
       with:
         toolchain: ${{ steps.msrv.outputs.version }}
         targets: wasm32-unknown-unknown
-    - uses: Swatinem/rust-cache@v2
+    - uses: Swatinem/rust-cache@v2.9.3
     - run: cargo check --all-targets
     - run: cargo check --target wasm32-unknown-unknown
