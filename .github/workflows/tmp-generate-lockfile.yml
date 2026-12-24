@@ -1,0 +1,32 @@
+# Temporary: generates .github/workflows/actions.lock with GitHub's own
+# gh-actions-lock CLI, verifies it, and prints the change as a patch in the
+# log. It is read-only and is removed from the branch once the lockfile is in.
+name: tmp-generate-lockfile
+on:
+  push:
+    branches: [claude/intelligent-dirac-ohqua6]
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      # Not part of what gets locked: this file does not stay.
+      - run: rm .github/workflows/tmp-generate-lockfile.yml
+      - name: Generate
+        uses: github/gh-actions-lock@verify/v0.5.1
+        with:
+          args: --migrate-local-actions
+      - name: Verify
+        uses: github/gh-actions-lock@verify/v0.5.1
+      - name: Print the change
+        if: always()
+        run: |
+          git add -A .github
+          git diff --cached HEAD -- .github ':!.github/workflows/tmp-generate-lockfile.yml' > "$RUNNER_TEMP/lock.patch"
+          echo "BEGIN_PATCH"
+          cat "$RUNNER_TEMP/lock.patch"
+          echo "END_PATCH"
