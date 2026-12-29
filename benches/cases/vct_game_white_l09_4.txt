@@ -7,7 +7,7 @@ attacker: x
 limit: 9
 threat_limit: 2
 tags: vct proven game slow
-expect: J10,J11,K9,E4,F5,D11,E10,I9,K8,H5,M10,L9,K10,H4,H6
+expect: K9,E4,F5,D11,E10,I9,K8,H5,L9,M10,K7,H6,H4,K6,L7,I7,I10
 board:
 . . . . . . . . . . . . . . .
 . . . . . . . . . . . . . . .

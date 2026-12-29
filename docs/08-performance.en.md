@@ -510,3 +510,27 @@ On the default set (113 cases, `--runs 1`):
   `vct_game_white_l10_1_short` −8.0% nodes / −29.1% time.
 - 7 cases found another winning line; all 7 passed `examples/verify_path.rs`.
 
+<a id="forbidden-eye-three-estimate"></a>
+
+### Initial estimate for White threes with forbidden eyes
+
+`VCTState::priority` already gives a White three with an eye where Black's
+stone looks forbidden `+10`, because Black cannot answer there. Previously
+`compute_attacks` still seeded such moves with `width / 2` (like a plain
+three) instead of `width / 4` (like a four).
+
+Computing the priority and the estimate divisor in one pass
+(`attack_candidates_in` / `score_attack`) reuses the `forbidden_eyes`
+look-up and gives a White three with a forbidden eye `width / 4`.
+
+On the default set (113 cases, `--runs 1`):
+
+- Total: 32.51M → 32.40M nodes (−0.3%), 35.91s → 34.79s (−3.1%).
+- Geometric mean (85 cases of 1,000+ nodes): −1.75% overall, −3.69% across
+  the 40 White cases (6 improved by >2%, 1 regressed).
+- Notable White cases: `vct_game_white_l08_2` −61.9%, `vct_white_long`
+  −22.2%, `vct_white_long_short` −15.5%, `vct_game_white_l09_2` −9.8%,
+  `vct_game_white_l15_1_short` −8.3%.
+- 1 case (`vct_game_white_l09_4`) found another winning line, verified
+  with `examples/verify_path.rs`.
+

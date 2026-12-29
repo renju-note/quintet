@@ -24,16 +24,6 @@ impl Shapes {
         self.0.iter().map(|s| s.rank()).sum()
     }
 
-    /// The shape of the highest rank made along any direction (of those of
-    /// one rank, the strongest).
-    pub(crate) fn best(&self) -> Shape {
-        self.0
-            .iter()
-            .copied()
-            .max_by_key(|&s| (s.rank(), s))
-            .unwrap_or_default()
-    }
-
     /// How many directions make a shape of at least the rank of `s`.
     pub(crate) fn count_at_least(&self, s: Shape) -> u8 {
         self.0.iter().filter(|x| x.rank() >= s.rank()).count() as u8

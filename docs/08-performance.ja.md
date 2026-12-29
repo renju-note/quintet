@@ -417,3 +417,18 @@ OR ノードの dn は子の dn の和だった。いまは `WeakSum`（06 §4�
 - ノリ手の多いケースほど効果が大きい: `vct_game_white_l14_1` ノード −29.0% / 時間 −56.0%、`vct_white_long_short` ノード −11.7% / 時間 −32.0%、`vct_game_black_l10_1_short` ノード −9.4% / 時間 −13.1%、`vct_game_white_l10_1_short` ノード −8.0% / 時間 −29.1%。
 - 7 ケースで手順が変わった。どれも `examples/verify_path.rs` を通る。
 
+<a id="forbidden-eye-three-estimate"></a>
+
+### 禁手眼を持つ白の三の初期見積もり
+
+`VCTState::priority` は、黒に禁手に見える眼を持つ白の三に `+10` を与えていた（黒はその眼に打てないため）。しかし以前は `compute_attacks` の初期証明数見積もりが普通の三と同じ `width / 2` のままで、四並みの `width / 4` になっていなかった。
+
+優先度と見積もりの除数を 1 回の走査で求めるようにし（`attack_candidates_in` / `score_attack`）、`forbidden_eyes` の結果を共有して、禁手眼を持つ白の三に `width / 4` を与えるようにした。
+
+既定の集合（113 ケース、`--runs 1`）での変化:
+
+- 合計: 32.51M → 32.40M ノード（−0.3%）、35.91s → 34.79s（−3.1%）。
+- 幾何平均（1,000 ノード以上の 85 ケース）: 全体 −1.75%、白番 40 ケースで −3.69%（2% 以上の改善が 6 ケース、悪化が 1 ケース）。
+- 主な白番ケース: `vct_game_white_l08_2` −61.9%、`vct_white_long` −22.2%、`vct_white_long_short` −15.5%、`vct_game_white_l09_2` −9.8%、`vct_game_white_l15_1_short` −8.3%。
+- 1 ケース（`vct_game_white_l09_4`）で手順が変わった。`examples/verify_path.rs` を通る。
+

@@ -1,7 +1,6 @@
 use super::solver::VCTSolver;
 use super::threshold::ThresholdPolicy;
 use crate::board::Point;
-use crate::board::Shape;
 use crate::mate::budget::NodeBudget;
 use crate::mate::state::State;
 use crate::mate::vct::proof::*;
@@ -76,35 +75,12 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         // A zone the budget cut short proves nothing, but then nothing
         // generated here is kept anyway: the twos stand in for it.
         let zone = (!budget.is_exhausted()).then_some(&zone);
-        let (result, width) = state.sorted_attacks_in(maybe_threat_defences, zone);
+        let moves = state.attack_candidates_in(maybe_threat_defences, zone);
 
-        if result.is_empty() {
+        if moves.is_empty() {
             return Terminal(PnDn::disproven(state.limit()));
         }
 
-        // An attack is expanded in the order of its estimated proof number
-        // (`select_attack`), so these decide how far the search follows the
-        // forcing moves before it tries the others. They are the trick of
-        // seeding with the number of siblings, so that narrow nodes look
-        // easier, lowered for a move that narrows the defender's replies: a
-        // four to one, a three to a few. The siblings are counted before the
-        // moves that cannot be threats were ruled out (`width`): leaving out
-        // moves that would only be disproven at once does not make the
-        // others any easier to prove.
-        let moves = result
-            .into_iter()
-            .map(|p| {
-                let shape = state.best_shape(p);
-                let estimate = if shape.rank() >= Shape::Four.rank() {
-                    width / 4
-                } else if shape.rank() == Shape::Three.rank() {
-                    width / 2
-                } else {
-                    width
-                };
-                Candidate::new(p, estimate)
-            })
-            .collect();
         Moves(moves)
     }
 

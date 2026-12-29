@@ -128,26 +128,37 @@ impl VCTState {
 
     #[cfg(test)]
     pub(crate) fn sorted_attacks(&mut self, only: Option<Vec<Point>>) -> Vec<Point> {
-        self.sorted_attacks_in(only, None).0
+        self.attack_candidates_in(only, None)
+            .into_iter()
+            .map(|c| c.point)
+            .collect()
     }
 
-    /// [`Self::sorted_attacks`], but with `zone` given (the zone of the
-    /// attacker's failed VCF search) the points that may be threats instead
-    /// of those making a two: for a VCF to appear, the stone has to be in the
-    /// zone or in a segment already holding two of the attacker's stones
-    /// ([`Shape::Sword`] or more along some line). A quiet move
-    /// with no two of its own can still make a VCF whose fours fill its
-    /// line. Also returns how many points make a two, the moves
-    /// [`Self::sorted_attacks`] would give, as the width that seeds the
-    /// proof numbers.
-    pub(crate) fn sorted_attacks_in(
+    /// Candidate attacks for [`VCTSolver::compute_attacks`], best first
+    /// ([`Self::priority`]), each seeded with its initial proof-number
+    /// estimate.
+    ///
+    /// With `zone` given (the zone of the attacker's failed VCF search),
+    /// keeps the points that may be threats instead of those making a two:
+    /// for a VCF to appear, the stone has to be in the zone or in a segment
+    /// already holding two of the attacker's stones ([`Shape::Sword`] or
+    /// more along some line). A quiet move with no two of its own can still
+    /// make a VCF whose fours fill its line.
+    ///
+    /// Each estimate is seeded from the number of points making a two
+    /// (`width`, counted before non-threats are ruled out: leaving out moves
+    /// that would only be disproven at once does not make the others any
+    /// easier to prove), divided by 4 for a four or a White three with an
+    /// eye Black looks forbidden at (narrowing the replies like a four), by
+    /// 2 for any other three, and by 1 otherwise.
+    pub(crate) fn attack_candidates_in(
         &mut self,
         only: Option<Vec<Point>>,
         zone: Option<&Area>,
-    ) -> (Vec<Point>, u32) {
+    ) -> Vec<super::generator::Candidate> {
         self.shapes.sync(self.game.board());
         let (shapes, attacker) = (&self.shapes, self.attacker);
-        let mut twos = 0;
+        let mut twos = 0u32;
         let mut keep = |&p: &Point| {
             let shape = shapes.get(p, attacker);
             let two = shape.count_at_least(Shape::Two) > 0;
@@ -173,7 +184,18 @@ impl VCTState {
                 points
             }
         };
-        (self.sort_by_priority(points), twos)
+        let mut scored: Vec<_> = points
+            .into_iter()
+            .map(|p| {
+                let (key, div) = self.score_attack(p);
+                (p, key, div)
+            })
+            .collect();
+        scored.sort_by_key(|&(_, key, _)| std::cmp::Reverse(key));
+        scored
+            .into_iter()
+            .map(|(p, _, div)| super::generator::Candidate::new(p, twos / div))
+            .collect()
     }
 
     /// The defender's candidate moves `points`, best first
@@ -194,6 +216,37 @@ impl VCTState {
         let mut result: Vec<_> = points.into_iter().map(|p| (p, self.priority(p))).collect();
         result.sort_by_key(|&(_, key)| std::cmp::Reverse(key));
         result.into_iter().map(|(p, _)| p).collect()
+    }
+
+    /// [`Self::priority`] together with the initial proof-number divisor
+    /// (`4`, `2`, or `1`) for an attack at `p`, sharing the `ShapeMap` and
+    /// `forbidden_eyes` look-ups.
+    fn score_attack(&self, p: Point) -> (i32, u32) {
+        let mover = self.game.turn;
+        let mine = self.shapes.get(p, mover);
+        let fours_made = mine.count(Shape::Four);
+        let threes_made = mine.count(Shape::Three);
+        let mut value = mine.total() as i32
+            + 5 * fours_made as i32
+            + 2 * threes_made as i32
+            + 5 * mine.count_at_least(Shape::Sword).saturating_sub(1) as i32;
+        let (fours, threes) = self.shapes.forbidden_eyes(self.game.board(), p, mover);
+        if mover.is_white() {
+            value += 20 * fours as i32 + 10 * threes as i32;
+        } else {
+            value -= 2 * threes as i32;
+            if mine.looks_forbidden() {
+                value -= 20;
+            }
+        }
+        let div = if mine.count_at_least(Shape::Four) > 0 || (mover.is_white() && threes > 0) {
+            4
+        } else if threes_made > 0 {
+            2
+        } else {
+            1
+        };
+        (value, div)
     }
 
     /// How promising a move to `p` is for the side to move, for move
@@ -237,15 +290,6 @@ impl VCTState {
             }
         }
         value
-    }
-
-    /// The biggest [`Shape`] a stone of the side to move at `p` makes on
-    /// any line. Read from the shapes as of the last
-    /// [`Self::sorted_attacks`] or [`Self::sorted_defences`] of this
-    /// position.
-    pub(crate) fn best_shape(&self, p: Point) -> Shape {
-        debug_assert!(self.shapes.is_synced());
-        self.shapes.get(p, self.game.turn).best()
     }
 
     pub(crate) fn empty_points(&self) -> Vec<Point> {
