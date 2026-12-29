@@ -1,4 +1,4 @@
-use super::generator::Candidates;
+use super::generator::{Candidates, DefenceCandidates};
 use super::nested_vcf::NestedVCF;
 use super::proof::{DEFAULT_CARRY_CAPACITY, PnDn, ProofTable};
 use super::report::RootReport;
@@ -46,7 +46,7 @@ pub struct VCTSolver<P: ThresholdPolicy> {
     pub(super) forbidden_attacks: Memo<()>,
     pub(super) attacks_cache: CandidatesCache,
     /// What `generate_defences` found, by position.
-    pub(super) defences_cache: CandidatesCache,
+    pub(super) defences_cache: DefenceCandidatesCache,
     /// The children's numbers of the expansions under way, each on top of
     /// its parent's (`expand_attacks` / `expand_defences`).
     pub(super) children: Vec<Option<PnDn>>,
@@ -73,11 +73,12 @@ pub struct VCTSolver<P: ThresholdPolicy> {
 const CANDIDATES_CACHE_CAPACITY: NonZeroUsize = NonZeroUsize::new(1 << 16).unwrap();
 
 pub(super) type CandidatesCache = LruCache<u64, Candidates, ZobristBuildHasher>;
+pub(super) type DefenceCandidatesCache = LruCache<u64, DefenceCandidates, ZobristBuildHasher>;
 
 /// An empty cache that grows as it is filled. `LruCache::with_hasher` would
 /// allocate the table for the whole capacity up front, for every solver,
 /// however small its search.
-fn candidates_cache() -> CandidatesCache {
+fn candidates_cache<V>() -> LruCache<u64, V, ZobristBuildHasher> {
     let mut cache = LruCache::unbounded_with_hasher(ZobristBuildHasher::default());
     cache.resize(CANDIDATES_CACHE_CAPACITY);
     cache

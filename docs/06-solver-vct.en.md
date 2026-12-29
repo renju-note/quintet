@@ -219,6 +219,10 @@ small searches do not allocate the full capacity up front. See the
 
 ### `compute_attacks` (attacker to move)
 
+0. If a parent defender node passed down its threat VCF (`threat_hint`),
+   replay it first (`replay_vcf_len`) up to `min(limit, threat_limit)`.
+   A defence that did not break the parent's threat is proven at once
+   without running a nested VCF search.
 1. `attacker_vcf.vcf_or_zone`: a VCF now? → `Terminal(proven)`.
    - Not needed for correctness (the main search would find the fours one
      `Forced` reply at a time), but much faster.
@@ -267,15 +271,22 @@ Notes:
 
 ### `compute_defences` (defender to move)
 
-1. `attacker_vcf.threat`: would the attacker have a VCF if the defender
-   passed? If not, the last attack was no threat → `Terminal(disproven)`.
+1. Threat check: if a parent defender node passed down its threat VCF across
+   a defender counter-four and the attacker's forced block (`threat_hint`),
+   replay it after a pass (`replay_vcf_len`) up to
+   `min(limit - 1, threat_limit)` first. If it still holds, reuse it
+   without running a nested VCF search; otherwise call
+   `attacker_vcf.threat`. If there is no VCF after a pass, the last attack
+   was no threat → `Terminal(disproven)`.
 2. `defender_vcf.vcf`: does the defender have a VCF of their own (within
    `DEFENDER_VCF_DEPTH`)? Then the defender wins first →
    `Terminal(disproven)`.
 3. Candidates are `threat_defences(threat)` in order of `priority` ([§8](#section-8))
    (`sorted_defences`), minus forbidden moves. None left →
    `Terminal(proven)`: the threat cannot be answered.
-4. Each gets the estimate `n`, the number of candidates.
+4. Each gets the estimate `n`, the number of candidates, and `threat.path`
+   is kept alongside them in `defences_cache` (`DefenceCandidates`) so
+   children reached directly or through counter-fours can replay it.
 
 Step 2 is a shortcut, not needed for a correct answer:
 

@@ -1,9 +1,11 @@
 use super::generator::Candidate;
 use super::generator::Candidates::*;
+use super::generator::DefenceCandidates;
 use super::report::RootReport;
 use super::solver::VCTSolver;
 use super::state::VCTState;
 use super::threshold::ThresholdPolicy;
+use crate::board::Point;
 use crate::mate::budget::NodeBudget;
 use crate::mate::game::*;
 use crate::mate::solver::Solver;
@@ -91,7 +93,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         let attacks = match state.check_event() {
             Some(Defeated(_)) => return Vec::new(),
             Some(Forced(next_move)) => vec![Candidate::new(next_move, 1)],
-            None => match self.generate_attacks(state, &mut NodeBudget::new(nodes_each)) {
+            None => match self.generate_attacks(state, None, &mut NodeBudget::new(nodes_each)) {
                 Moves(v) => v,
                 Terminal(_) => return Vec::new(),
             },
@@ -102,7 +104,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
                 let budget = &mut NodeBudget::new(nodes_each);
                 let attack = std::slice::from_ref(attack);
                 let node = self
-                    .expand_attacks(state, attack, PnDn::no_threshold(), budget)
+                    .expand_attacks(state, attack, None, PnDn::no_threshold(), budget)
                     .node;
                 let answer = match (node.pn, node.dn) {
                     (0, _) => Some(true),
@@ -120,6 +122,16 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         threshold: PnDn,
         budget: &mut NodeBudget,
     ) -> PnDn {
+        self.search_attacks_with_hint(state, None, threshold, budget)
+    }
+
+    fn search_attacks_with_hint(
+        &mut self,
+        state: &mut VCTState,
+        threat_hint: Option<&[Point]>,
+        threshold: PnDn,
+        budget: &mut NodeBudget,
+    ) -> PnDn {
         if !budget.consume() {
             return PnDn::unknown();
         }
@@ -129,24 +141,36 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
                 Defeated(_) => PnDn::disproven(state.limit()),
                 Forced(next_move) => {
                     let attacks = &[Candidate::new(next_move, 1)];
-                    self.expand_attacks(state, attacks, threshold, budget).node
+                    self.expand_attacks(state, attacks, threat_hint, threshold, budget)
+                        .node
                 }
             };
         }
 
-        let attacks = match self.generate_attacks(state, budget) {
+        let attacks = match self.generate_attacks(state, threat_hint, budget) {
             Moves(mut v) => {
                 state.localize(&mut v);
                 v
             }
             Terminal(node) => return node,
         };
-        self.expand_attacks(state, &attacks, threshold, budget).node
+        self.expand_attacks(state, &attacks, None, threshold, budget)
+            .node
     }
 
     pub(crate) fn search_defences(
         &mut self,
         state: &mut VCTState,
+        threshold: PnDn,
+        budget: &mut NodeBudget,
+    ) -> PnDn {
+        self.search_defences_with_hint(state, None, threshold, budget)
+    }
+
+    fn search_defences_with_hint(
+        &mut self,
+        state: &mut VCTState,
+        threat_hint: Option<&[Point]>,
         threshold: PnDn,
         budget: &mut NodeBudget,
     ) -> PnDn {
@@ -162,7 +186,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
                         PnDn::disproven(state.limit())
                     } else {
                         let defences = &[Candidate::new(next_move, 1)];
-                        self.expand_defences(state, defences, threshold, budget)
+                        self.expand_defences(state, defences, None, threshold, budget)
                             .node
                     }
                 }
@@ -173,11 +197,11 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
             return PnDn::disproven(state.limit());
         }
 
-        let defences = match self.generate_defences(state, budget) {
-            Moves(v) => v,
-            Terminal(node) => return node,
+        let (defences, threat) = match self.generate_defences(state, threat_hint, budget) {
+            DefenceCandidates::Moves { moves, threat } => (moves, threat),
+            DefenceCandidates::Terminal(node) => return node,
         };
-        self.expand_defences(state, &defences, threshold, budget)
+        self.expand_defences(state, &defences, Some(&threat), threshold, budget)
             .node
     }
 
@@ -185,6 +209,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         &mut self,
         state: &mut VCTState,
         attacks: &[Candidate],
+        threat_hint: Option<&[Point]>,
         threshold: PnDn,
         budget: &mut NodeBudget,
     ) -> Selection {
@@ -241,7 +266,8 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
             let next_threshold = P::next_threshold_attack(&selection, threshold);
             let before = budget.nodes();
             let result = state.with_move(Some(best), |child| {
-                let result = self.search_defences(child, next_threshold, budget);
+                let result =
+                    self.search_defences_with_hint(child, threat_hint, next_threshold, budget);
                 // A child the search gave up on proves nothing about the
                 // position, so it must not enter the table.
                 if !budget.is_exhausted() {
@@ -275,6 +301,7 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         &mut self,
         state: &mut VCTState,
         defences: &[Candidate],
+        threat_hint: Option<&[Point]>,
         threshold: PnDn,
         budget: &mut NodeBudget,
     ) -> Selection {
@@ -295,7 +322,8 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
             let next_threshold = P::next_threshold_defence(&selection, threshold);
             let before = budget.nodes();
             let result = state.with_move(Some(best), |child| {
-                let result = self.search_attacks(child, next_threshold, budget);
+                let result =
+                    self.search_attacks_with_hint(child, threat_hint, next_threshold, budget);
                 // A child the search gave up on proves nothing about the
                 // position, so it must not enter the table.
                 if !budget.is_exhausted() {

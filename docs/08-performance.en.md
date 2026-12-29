@@ -482,3 +482,31 @@ On the `heavy` cases (18):
 - 31 cases found another line. Each passed `examples/verify_path.rs`;
   `vct_auto_long_later` only with `AUTO_MAX_NODES` raised to 30M (at 1M
   the `vct_auto` search for a defence off the path ran out).
+
+<a id="threat-replay"></a>
+
+### Threat replay across counter-fours
+
+When the defender answers a threat with a counter-four and the attacker
+plays the forced block, the parent's threatened VCF usually still stands.
+Previously `compute_defences` re-ran `attacker_vcf.threat` from scratch at
+the child defence node, and `compute_attacks` re-ran
+`attacker_vcf.vcf_or_zone` even after a defence that left the threat
+intact.
+
+Passing the parent's `threat.path` (`DefenceCandidates`) down to child
+nodes and replaying it first with `replay_vcf_len` (bounded by
+`min(limit - 1, threat_limit)` at a defence node and
+`min(limit, threat_limit)` at an attack node) avoids those nested VCF
+searches whenever the threat still holds.
+
+On the default set (113 cases, `--runs 1`):
+
+- Total: 32.51M → 32.27M nodes (−0.7%), 35.91s → 34.06s (−5.1%).
+- Quick set (76 cases): 1.41M → 1.36M nodes (−3.8%), 1.52s → 1.36s (−10.3%).
+- Counter-four heavy cases benefit most: `vct_game_white_l14_1` −29.0%
+  nodes / −56.0% time, `vct_white_long_short` −11.7% nodes / −32.0% time,
+  `vct_game_black_l10_1_short` −9.4% nodes / −13.1% time,
+  `vct_game_white_l10_1_short` −8.0% nodes / −29.1% time.
+- 7 cases found another winning line; all 7 passed `examples/verify_path.rs`.
+

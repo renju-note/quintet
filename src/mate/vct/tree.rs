@@ -559,14 +559,23 @@ fn dedup(mut points: Vec<Point>) -> Vec<Point> {
     points
 }
 
-/// Whether `path` is still a VCF on `game`, the attacker to move: each
-/// attack a legal four (the forced move, if the defender has a four),
-/// each defence its one reply, until an attack leaves two fives or one the
-/// defender may not take. Its end if so. The moves are taken back.
-fn replay_vcf(game: &mut Game, path: &[Point]) -> Option<End> {
+/// Whether `path` is still a VCF on `game`, the attacker to move, using at
+/// most `max_attacks` attacker moves: each attack a legal four (the forced
+/// move, if the defender has a four), each defence its one reply, until an
+/// attack leaves two fives or one the defender may not take. Returns its end
+/// and the number of plies used (always odd) if so. The moves are taken back.
+pub(super) fn replay_vcf_len(
+    game: &mut Game,
+    path: &[Point],
+    max_attacks: u8,
+) -> Option<(End, usize)> {
     let mut played = 0;
     let mut i = 0;
+    let mut attacks = 0u8;
     let end = loop {
+        if attacks >= max_attacks {
+            break None;
+        }
         let Some(&attack) = path.get(i) else {
             break None;
         };
@@ -580,8 +589,9 @@ fn replay_vcf(game: &mut Game, path: &[Point]) -> Option<End> {
         }
         game.play(Some(attack));
         played += 1;
+        attacks += 1;
         match game.check_event() {
-            Some(Defeated(end)) => break Some(end),
+            Some(Defeated(end)) => break Some((end, i + 1)),
             Some(Forced(p)) if path.get(i + 1) == Some(&p) => {
                 game.play(Some(p));
                 played += 1;
@@ -594,6 +604,14 @@ fn replay_vcf(game: &mut Game, path: &[Point]) -> Option<End> {
         game.undo();
     }
     end
+}
+
+/// Whether `path` is still a VCF on `game`, the attacker to move: each
+/// attack a legal four (the forced move, if the defender has a four),
+/// each defence its one reply, until an attack leaves two fives or one the
+/// defender may not take. Its end if so. The moves are taken back.
+fn replay_vcf(game: &mut Game, path: &[Point]) -> Option<End> {
+    replay_vcf_len(game, path, u8::MAX).map(|(end, _)| end)
 }
 
 #[cfg(test)]
