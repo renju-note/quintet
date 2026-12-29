@@ -401,3 +401,19 @@ OR ノードの dn は子の dn の和だった。いまは `WeakSum`（06 §4�
 - K = 64 は合計では安いが、`vct_unstable` +57%、`vct_black_long_short` +17%。ε（[df-pn の ε の比較](#dfpn-margin)）と同じく、安定するほうを採った: D = 4、K = 8。
 - 全ケース（`--all`）: 564.4M → 447.0M ノード（−21%）。結論の変わったケースはない。
 - 31 ケースで手順が変わった。どれも `examples/verify_path.rs` を通る。ただし `vct_auto_long_later` は `AUTO_MAX_NODES` を 30M に上げたとき（1M では、手順外の受けに対する `vct_auto` の探索が予算切れになった）。
+
+<a id="threat-replay"></a>
+
+### ノリ手をまたぐ追い手の再生
+
+受け方が追い手に対してノリ手（四）を打ち、攻め方が強制ブロックを返した後でも、親ノードで見つけた追い手四追いはそのまま残っていることが多い。以前は子の受け方ノードで `attacker_vcf.threat` を一からやり直し、また追い手を止められていない受けに対しても子の攻め方ノードで `attacker_vcf.vcf_or_zone` を毎回呼び直していた。
+
+親の受け方ノードの `threat.path` を `DefenceCandidates` に保持して子へ渡し、まず `replay_vcf_len` で再生する（受け方ノードでは `min(limit - 1, threat_limit)`、攻め方ノードでは `min(limit, threat_limit)` を上限とする）。追い手がまだ成立していれば内部四追い探索を省ける。
+
+既定の集合（113 ケース、`--runs 1`）での変化:
+
+- 合計: 32.51M → 32.27M ノード（−0.7%）、35.91s → 34.06s（−5.1%）。
+- `quick`（76 ケース）: 1.41M → 1.36M ノード（−3.8%）、1.52s → 1.36s（−10.3%）。
+- ノリ手の多いケースほど効果が大きい: `vct_game_white_l14_1` ノード −29.0% / 時間 −56.0%、`vct_white_long_short` ノード −11.7% / 時間 −32.0%、`vct_game_black_l10_1_short` ノード −9.4% / 時間 −13.1%、`vct_game_white_l10_1_short` ノード −8.0% / 時間 −29.1%。
+- 7 ケースで手順が変わった。どれも `examples/verify_path.rs` を通る。
+

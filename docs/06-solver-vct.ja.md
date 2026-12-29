@@ -208,6 +208,7 @@ pub struct Candidate { pub point: Point, pub estimate: u32 }
 
 ### `compute_attacks`（攻め方の手番）
 
+0. 親の受け方ノードから四追い手順（`threat_hint`）が渡されていれば、まず `min(limit, threat_limit)` 手以内で再生する（`replay_vcf_len`）。親の追い手を壊していない受けなら、内部四追い探索を走らせずに即座に `Terminal(proven)` を返す。
 1. `attacker_vcf.vcf_or_zone` を呼ぶ。
    - 今すぐ四追いがあれば `Terminal(proven)`。
      - 正しさには不要（本探索でも `Forced` を 1 手ずつたどれば四は見つかる）だが、大幅に速くなる。
@@ -236,10 +237,10 @@ pub struct Candidate { pub point: Point, pub estimate: u32 }
 
 ### `compute_defences`（受け方の手番）
 
-1. `attacker_vcf.threat` を呼ぶ。受け方がパスしたら攻め方に四追いがあるかを見る。なければ、直前の攻め手は追い手ではない。→ `Terminal(disproven)`。
+1. 追い手判定: 親の受け方ノードから、受け方のノリ手と攻め方の強制ブロックを経由して四追い手順（`threat_hint`）が渡されていれば、まずパス後に `min(limit - 1, threat_limit)` 手以内で再生する（`replay_vcf_len`）。そのまま成立するなら内部四追い探索を呼ばずに再利用し、崩れていれば `attacker_vcf.threat` を呼ぶ。パス後に四追いがなければ、直前の攻め手は追い手ではない。→ `Terminal(disproven)`。
 2. `defender_vcf.vcf` を呼ぶ。受け方自身に（`DEFENDER_VCF_DEPTH` 以内の）四追いがあれば、受け方が先に勝つ。→ `Terminal(disproven)`。
 3. 候補は `threat_defences(threat)` を `priority`（[§8](#section-8)）の順に並べ（`sorted_defences`）、禁手を除いたもの。空なら `Terminal(proven)`。追い手に応手がない。
-4. 各候補の見積もりは、候補の数 `n`。
+4. 各候補の見積もりは、候補の数 `n`。また `threat.path` も `defences_cache`（`DefenceCandidates`）に併せて保持し、直下の子やノリ手経由の子で再生できるようにする。
 
 ステップ 2 は近道であり、正しい答えには要らない。
 

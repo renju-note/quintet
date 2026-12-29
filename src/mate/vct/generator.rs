@@ -14,13 +14,14 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
     pub(crate) fn generate_attacks(
         &mut self,
         state: &mut VCTState,
+        threat_hint: Option<&[Point]>,
         budget: &mut NodeBudget,
     ) -> Candidates {
         let key = state.zobrist_hash();
         if let Some(hit) = self.attacks_cache.get(&key) {
             hit.clone()
         } else {
-            let result = self.compute_attacks(state, budget);
+            let result = self.compute_attacks(state, threat_hint, budget);
             // A nested search that gave up may have missed a VCF, so what it
             // produced must not be cached.
             if !budget.is_exhausted() {
@@ -33,13 +34,14 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
     pub(crate) fn generate_defences(
         &mut self,
         state: &mut VCTState,
+        threat_hint: Option<&[Point]>,
         budget: &mut NodeBudget,
-    ) -> Candidates {
+    ) -> DefenceCandidates {
         let key = state.zobrist_hash();
         if let Some(hit) = self.defences_cache.get(&key) {
             hit.clone()
         } else {
-            let result = self.compute_defences(state, budget);
+            let result = self.compute_defences(state, threat_hint, budget);
             // A nested search that gave up may have missed a threat, so what
             // it produced must not be cached.
             if !budget.is_exhausted() {
@@ -49,7 +51,19 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         }
     }
 
-    fn compute_attacks(&mut self, state: &mut VCTState, budget: &mut NodeBudget) -> Candidates {
+    fn compute_attacks(
+        &mut self,
+        state: &mut VCTState,
+        threat_hint: Option<&[Point]>,
+        budget: &mut NodeBudget,
+    ) -> Candidates {
+        if let Some(path) = threat_hint {
+            let max_attacks = state.limit().min(state.threat_limit());
+            if super::tree::replay_vcf_len(state.game_mut(), path, max_attacks).is_some() {
+                return Terminal(PnDn::proven(state.limit()));
+            }
+        }
+
         // This is not necessary but improves speed
         let zone = match self.attacker_vcf.vcf_or_zone(state, budget) {
             Ok(_) => return Terminal(PnDn::proven(state.limit())),
@@ -94,14 +108,26 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         Moves(moves)
     }
 
-    fn compute_defences(&mut self, state: &mut VCTState, budget: &mut NodeBudget) -> Candidates {
-        let Some(threat) = self.attacker_vcf.threat(state, budget) else {
-            return Terminal(PnDn::disproven(state.limit()));
+    fn compute_defences(
+        &mut self,
+        state: &mut VCTState,
+        threat_hint: Option<&[Point]>,
+        budget: &mut NodeBudget,
+    ) -> DefenceCandidates {
+        let replayed = threat_hint.and_then(|path| {
+            let max_attacks = (state.limit() - 1).min(state.threat_limit());
+            state
+                .game_mut()
+                .with_move(None, |g| super::tree::replay_vcf_len(g, path, max_attacks))
+                .map(|(end, len)| crate::mate::mate::Mate::new(end, path[..len].to_vec()))
+        });
+        let Some(threat) = replayed.or_else(|| self.attacker_vcf.threat(state, budget)) else {
+            return DefenceCandidates::Terminal(PnDn::disproven(state.limit()));
         };
 
         // This is not necessary but improves speed
         if self.defender_vcf.vcf(state, budget).is_some() {
-            return Terminal(PnDn::disproven(state.limit()));
+            return DefenceCandidates::Terminal(PnDn::disproven(state.limit()));
         }
 
         let threat_defences = state.threat_defences(&threat);
@@ -109,16 +135,17 @@ impl<P: ThresholdPolicy> VCTSolver<P> {
         result.retain(|&p| !state.is_forbidden_move(p));
 
         if result.is_empty() {
-            return Terminal(PnDn::proven(state.limit()));
+            return DefenceCandidates::Terminal(PnDn::proven(state.limit()));
         }
 
         let width = result.len() as u32;
-        Moves(
-            result
+        DefenceCandidates::Moves {
+            moves: result
                 .into_iter()
                 .map(|p| Candidate::new(p, width))
                 .collect(),
-        )
+            threat: threat.path,
+        }
     }
 }
 
@@ -129,6 +156,18 @@ pub(crate) enum Candidates {
     Moves(Vec<Candidate>),
     /// The node is decided without expansion (e.g. the attacker has a VCF, or
     /// there is no move at all); this is its value.
+    Terminal(PnDn),
+}
+
+/// What move generation found for a defender node, keeping the threat VCF
+/// path so a child reached via a counter-four and forced block can replay it
+/// without re-running the nested VCF search.
+#[derive(Clone)]
+pub(crate) enum DefenceCandidates {
+    Moves {
+        moves: Vec<Candidate>,
+        threat: Vec<Point>,
+    },
     Terminal(PnDn),
 }
 
