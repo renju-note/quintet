@@ -223,9 +223,9 @@ pub struct Candidate { pub point: Point, pub estimate: u32 }
    - 予算切れのときは関連領域が不完全なので、代わりに `Two` 以上を作る点を使う。このとき生成結果はキャッシュしない。
    - 候補が空なら `Terminal(disproven)`。
 4. `width` は、攻め方が `Two` 以上を作る点（`only` があればその中）の数。候補を選ぶ途中で数える。
-5. 各候補に見積もりを付ける。見積もりは、それが作る最も大きい形（`best_shape`。`ShapeMap` から求める。[§8](#section-8)）で決まる。
-   - 四なら `width / 4`。
-   - 三なら `width / 2`。
+5. 各候補に見積もりを付ける。見積もりは `priority` の計算と同じ走査で決まる（`attack_candidates_in` / `score_attack`）。
+   - 四、または黒に禁手に見える眼を持つ白の三なら `width / 4`（黒はその眼に打てず、応手が四並みに絞られるため）。
+   - その他の三なら `width / 2`。
    - それ以外は `width`（[§5](#section-5)「選択」）。
    - キャッシュするのはこの見積もり。展開ごとに、直前の 2 手から遠い手の見積もりを引き上げる（`localize`、[§5](#section-5)）。
 

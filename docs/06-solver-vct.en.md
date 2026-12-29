@@ -250,9 +250,11 @@ small searches do not allocate the full capacity up front. See the
    - None left → `Terminal(disproven)`.
 4. The `width` is the number of points (of `only`, if given) where the
    attacker makes at least a `Two`, counted along the way.
-5. Each gets its estimate from the biggest shape it makes (`best_shape`,
-   from the `ShapeMap`, §8): `width / 4` for a four, `width / 2` for a
-   three, `width` for any other ([§5](#section-5), *Selection*).
+5. Each gets its estimate in the same pass as `priority`
+   (`attack_candidates_in` / `score_attack`): `width / 4` for a four or a
+   White three with an eye where Black's stone looks forbidden (narrowing
+   Black's replies like a four), `width / 2` for any other three, `width`
+   for any other ([§5](#section-5), *Selection*).
    The cached candidates keep these estimates; each expansion then raises
    those far from the last two moves (`localize`, [§5](#section-5)).
 
