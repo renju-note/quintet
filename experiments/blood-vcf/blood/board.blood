@@ -1,0 +1,414 @@
+/// `src/board/`: points, lines, the grid, forbidden moves and the hash.
+///
+/// Players are 0 (Black) and 1 (White), directions 0..4 in the order of
+/// `Direction::ALL`. `NO_LINE` stands for `None` where a diagonal is shorter
+/// than five. The 72 lines are one array in the order of `Grid::line_key`.
+namespace vcf
+
+pub const BLACK: u8 = 0
+pub const WHITE: u8 = 1
+pub const NO_LINE: u64 = 255
+pub const LINE_COUNT: u64 = 72
+
+@derive(Copy, Eq)
+pub struct Point { pub x: u8, pub y: u8 }
+
+@derive(Copy, Eq)
+pub struct Index { pub d: u8, pub i: u8, pub j: u8 }
+
+@inline
+@overflow(wrap)
+pub fn Point.code(p: Point) -> u8 { p.x * 15 + p.y }
+
+@inline
+@overflow(wrap)
+pub fn Point.to_index(p: Point, d: u8) -> Index {
+    match d {
+        0 => Index { d, i: p.x, j: p.y }
+        1 => Index { d, i: p.y, j: p.x }
+        2 => {
+            let i: u8 = p.x + 14 - p.y
+            Index { d, i, j: if i < 14 { p.x } else { p.y } }
+        }
+        _ => {
+            let i: u8 = p.x + p.y
+            Index { d, i, j: if i < 14 { p.x } else { 14 - p.y } }
+        }
+    }
+}
+
+@inline
+@overflow(wrap)
+pub fn Index.to_point(x: Index) -> Point {
+    let i: u8 = x.i
+    let j: u8 = x.j
+    match x.d {
+        0 => Point { x: i, y: j }
+        1 => Point { x: j, y: i }
+        2 => if i < 14 { Point { x: j, y: 14 - i + j } } else { Point { x: i + j - 14, y: j } }
+        _ => if i < 14 { Point { x: j, y: i - j } } else { Point { x: i + j - 14, y: 14 - j } }
+    }
+}
+
+@inline
+@overflow(wrap)
+pub fn Index.max_j(x: Index) -> u8 {
+    if x.d < 2 || x.i == 14 { 14 } else if x.i < 14 { x.i } else { 28 - x.i }
+}
+
+@inline
+@overflow(wrap)
+pub fn line_key(d: u8, i: u8) -> u64 {
+    let k: u64 = i.to_u64()
+    match d {
+        0 => k
+        1 => 15 + k
+        2 => if i >= 4 && i < 25 { 26 + k } else { NO_LINE }
+        _ => if i >= 4 && i < 25 { 47 + k } else { NO_LINE }
+    }
+}
+
+/// The inverse of `line_key`, as an `Index` with `j` 0.
+@inline
+@overflow(wrap)
+pub fn line_from_key(k: u8) -> Index {
+    if k < 15 {
+        Index { d: 0, i: k, j: 0 }
+    } else if k < 30 {
+        Index { d: 1, i: k - 15, j: 0 }
+    } else if k < 51 {
+        Index { d: 2, i: k - 26, j: 0 }
+    } else {
+        Index { d: 3, i: k - 47, j: 0 }
+    }
+}
+
+// Lines.
+
+@derive(Copy)
+pub struct Line { pub blacks: u16, pub whites: u16, pub size: u8 }
+
+/// `RowKind`: how many stones, whether it spans two segments and how its
+/// starts are found. Always a constant at the call, so it folds away.
+@derive(Copy, Eq)
+pub enum RowKind { Two, Three, Sword, Four, Five, Overlining, Overlined }
+
+@inline
+pub fn RowKind.stones(k: RowKind) -> u8 {
+    match k {
+        .Two => 2
+        .Three | .Sword => 3
+        .Four | .Overlining => 4
+        .Five | .Overlined => 5
+    }
+}
+
+@inline
+pub fn Line.mine(l: Line, r: u8) -> u16 { if r == BLACK { l.blacks } else { l.whites } }
+
+@inline
+pub fn Line.theirs(l: Line, r: u8) -> u16 { if r == BLACK { l.whites } else { l.blacks } }
+
+/// `Line::count_mask`: bit-sliced count of the five cells from each start.
+@inline
+@overflow(wrap)
+pub fn Line.count_mask(l: Line, r: u8, n: u8) -> u16 {
+    let my: u16 = l.mine(r)
+    let op: u16 = l.theirs(r)
+    let one: u16 = 1
+    let segments: u16 = (one << (l.size - 4)) - 1
+    let blocked: u16 = op | op >> 1 | op >> 2 | op >> 3 | op >> 4
+    let b: u16 = my >> 1
+    let c: u16 = my >> 2
+    let d: u16 = my >> 3
+    let e: u16 = my >> 4
+    let s1: u16 = my ^ b ^ c
+    let c1: u16 = (my & b) | (c & (my ^ b))
+    let s2: u16 = d ^ e
+    let c2: u16 = d & e
+    let ones: u16 = s1 ^ s2
+    let c3: u16 = s1 & s2
+    let twos: u16 = c1 ^ c2 ^ c3
+    let fours: u16 = (c1 & c2) | (c3 & (c1 ^ c2))
+    let x: u16 = if n & 1 != 0 { ones } else { ~ones }
+    let y: u16 = if n & 2 != 0 { twos } else { ~twos }
+    let z: u16 = if n & 4 != 0 { fours } else { ~fours }
+    x & y & z & ~blocked & segments
+}
+
+@inline
+pub fn Line.score_mask(l: Line, r: u8, n: u8) -> u16 {
+    let over: u16 = if r == BLACK { l.blacks << 1 | l.blacks >> 5 } else { 0 }
+    l.count_mask(r, n) & ~over
+}
+
+@inline
+pub fn Line.row_starts(l: Line, r: u8, k: RowKind) -> u16 {
+    let n: u8 = k.stones()
+    match k {
+        .Sword | .Four | .Five => l.score_mask(r, n)
+        .Two | .Three => {
+            let s: u16 = l.score_mask(r, n)
+            s & s << 1 & ~(l.mine(r) >> 4)
+        }
+        .Overlining | .Overlined => {
+            let s: u16 = l.count_mask(r, n)
+            s & s << 1
+        }
+    }
+}
+
+@inline
+@overflow(wrap)
+pub fn starts_between(first: u8, last: u8) -> u16 {
+    let one: u32 = 1
+    ((one << (last + 1)) - (one << first)).to_u16()
+}
+
+@inline
+@overflow(wrap)
+pub fn Line.row_starts_on(l: Line, i: u8, r: u8, k: RowKind) -> u16 {
+    let back: u8 = if k is .Sword | .Four | .Five { 4 } else { 3 }
+    let first: u8 = if i > back { i - back } else { 0 }
+    l.row_starts(r, k) & starts_between(first, i)
+}
+
+/// Whether `r` may have a row of `n` stones: `score_bound(r) > n`.
+@inline
+@overflow(wrap)
+pub fn Line.may_have(l: Line, r: u8, n: u8) -> bool {
+    l.size.to_u16() >= l.theirs(r).popcount() + 5 && l.mine(r).popcount() >= n.to_u16()
+}
+
+/// `Line::eyes_of` with all five cells of the segment.
+@inline
+@overflow(wrap)
+pub fn Line.eyes_of(l: Line, starts: u16) -> u16 {
+    let one: u16 = 1
+    let spread: u16 = starts | starts << 1 | starts << 2 | starts << 3 | starts << 4
+    spread & ~(l.blacks | l.whites) & ((one << l.size) - 1)
+}
+
+/// `Segment::stone_bits` of the segment starting at `j`.
+@inline
+pub fn Line.stone_bits(l: Line, r: u8, j: u8) -> u16 { l.mine(r) >> j & 31 }
+
+@inline
+@overflow(wrap)
+pub fn low_u16(x: u16) -> u8 { x.trailing_zeros().to_u8() }
+
+@inline
+@overflow(wrap)
+pub fn drop_u16(x: u16) -> u16 { x & (x - 1) }
+
+// The grid and the board.
+
+@derive(Copy)
+pub struct Grid { pub lines: [Line; 72] }
+
+@overflow(wrap)
+priv fn empty_lines() -> [Line; 72] {
+    let lines: [Line; 72] = [Line { blacks: 0, whites: 0, size: 15 }; 72]
+    for k in 30..72u64 {
+        lines[k].size = line_from_key(k.to_u8()).max_j() + 1
+    }
+    lines
+}
+
+pub fn Grid.new() -> Grid { Grid { lines: empty_lines() } }
+
+@inline
+@overflow(wrap)
+pub fn Grid.put(mut g: Grid, r: u8, p: Point) {
+    let one: u16 = 1
+    for d in 0..4u8 {
+        let x: Index = p.to_index(d)
+        let k: u64 = line_key(d, x.i)
+        if k != NO_LINE {
+            let bit: u16 = one << x.j
+            if r == BLACK {
+                g.lines[k].blacks |= bit
+                g.lines[k].whites &= ~bit
+            } else {
+                g.lines[k].blacks &= ~bit
+                g.lines[k].whites |= bit
+            }
+        }
+    }
+}
+
+@inline
+@overflow(wrap)
+pub fn Grid.remove(mut g: Grid, p: Point) {
+    let one: u16 = 1
+    for d in 0..4u8 {
+        let x: Index = p.to_index(d)
+        let k: u64 = line_key(d, x.i)
+        if k != NO_LINE {
+            let bit: u16 = one << x.j
+            g.lines[k].blacks &= ~bit
+            g.lines[k].whites &= ~bit
+        }
+    }
+}
+
+/// The stone at `p`, or 2 for none.
+@inline
+pub fn Grid.stone(g: Grid, p: Point) -> u8 {
+    let l: Line = g.lines[p.x.to_u64()]
+    if l.blacks >> p.y & 1 != 0 { BLACK } else if l.whites >> p.y & 1 != 0 { WHITE } else { 2 }
+}
+
+@derive(Copy)
+pub struct Board { pub grid: Grid, pub hash: u64 }
+
+@inline
+@overflow(wrap)
+pub fn hash_move(h: u64, r: u8, p: Point) -> u64 {
+    h ^ CODE_TABLE[p.code().to_u64() * 2 + r.to_u64()]
+}
+
+pub fn Board.put(mut b: Board, r: u8, p: Point) {
+    let old: u8 = b.grid.stone(p)
+    if old != 2 { b.hash = hash_move(b.hash, old, p) }
+    b.grid.put(r, p)
+    b.hash = hash_move(b.hash, r, p)
+}
+
+pub fn Board.remove(mut b: Board, p: Point) {
+    let old: u8 = b.grid.stone(p)
+    if old != 2 { b.hash = hash_move(b.hash, old, p) }
+    b.grid.remove(p)
+}
+
+/// A board from 225 characters, the top row (15) first.
+pub fn Board.parse(s: [u8]) -> Board {
+    let b: Board = Board { grid: Grid.new(), hash: EMPTY_CODE }
+    for i in 0..225u64 {
+        let p: Point = Point { x: (i % 15).to_u8(), y: (14 - i / 15).to_u8() }
+        if s[i] == 'o' { b.put(BLACK, p) }
+        if s[i] == 'x' { b.put(WHITE, p) }
+    }
+    b
+}
+
+// Forbidden moves (`src/board/forbidden.rs`), as a bool.
+
+pub fn forbidden_strict(g: Grid, p: Point) -> bool {
+    if g.stone(p) != 2 { return false }
+    for d in 0..4u8 {
+        let x: Index = p.to_index(d)
+        let k: u64 = line_key(d, x.i)
+        if k != NO_LINE {
+            let l: Line = g.lines[k]
+            if l.may_have(BLACK, 4) && l.row_starts_on(x.j, BLACK, .Four) != 0 { return false }
+        }
+    }
+    forbidden(g, p)
+}
+
+pub fn forbidden(g: Grid, p: Point) -> bool {
+    let over: u16 = 0
+    let swords: [u16; 4] = [0; 4]
+    let twos: [u16; 4] = [0; 4]
+    for d in 0..4u8 {
+        let x: Index = p.to_index(d)
+        let k: u64 = line_key(d, x.i)
+        if k != NO_LINE {
+            let l: Line = g.lines[k]
+            over |= l.row_starts_on(x.j, BLACK, .Overlining)
+            swords[d.to_u64()] = l.row_starts_on(x.j, BLACK, .Sword)
+            twos[d.to_u64()] = l.row_starts_on(x.j, BLACK, .Two)
+        }
+    }
+    if over != 0 || multiple_starts(swords) { return true }
+    if !multiple_starts(twos) { return false }
+    let next: Grid = g
+    next.put(BLACK, p)
+    real_double_three(next, p)
+}
+
+@inline
+priv fn multiple_starts(starts: [u16; 4]) -> bool {
+    let found: bool = false
+    let three: u16 = 3
+    for n in 0..4u64 {
+        let s: u16 = starts[n]
+        if s != 0 {
+            if found || s & ~(three << s.trailing_zeros()) != 0 { return true }
+            found = true
+        }
+    }
+    false
+}
+
+@overflow(wrap)
+priv fn real_double_three(next: Grid, p: Point) -> bool {
+    let first: Option<Index> = .None
+    for d in 0..4u8 {
+        let x: Index = p.to_index(d)
+        let k: u64 = line_key(d, x.i)
+        if k != NO_LINE {
+            let l: Line = next.lines[k]
+            if l.may_have(BLACK, 3) {
+                let starts: u16 = l.row_starts_on(x.j, BLACK, .Three)
+                while starts != 0 {
+                    let j: u8 = low_u16(starts)
+                    starts = drop_u16(starts)
+                    let eye: u8 = low_u16(~l.stone_bits(BLACK, j) & 15)
+                    if !forbidden_strict(next, Index { d, i: x.i, j: j + eye }.to_point()) {
+                        if first is .Some(f) {
+                            if f.d != d || f.i != x.i || f.j + 1 != j { return true }
+                        } else {
+                            first = .Some(Index { d, i: x.i, j })
+                        }
+                    }
+                }
+            }
+        }
+    }
+    false
+}
+
+// `src/board/area.rs`.
+
+@derive(Copy)
+pub struct Area { pub w: [u64; 4] }
+
+@inline
+pub fn Area.new() -> Area { Area { w: [0; 4] } }
+
+@inline
+@overflow(wrap)
+pub fn Area.insert(mut a: Area, p: Point) {
+    let c: u8 = p.code()
+    let one: u64 = 1
+    a.w[(c >> 6).to_u64()] |= one << (c & 63)
+}
+
+@inline
+pub fn Area.add(mut a: Area, b: Area) {
+    for i in 0..4u64 { a.w[i] |= b.w[i] }
+}
+
+/// `Area::around(p, 5)`.
+pub const AROUND_5: [Area; 225] = around_table()
+
+priv fn around_table() -> [Area; 225] {
+    let out: [Area; 225] = [Area { w: [0; 4] }; 225]
+    for i in 0..225u64 {
+        let p: Point = Point { x: (i / 15).to_u8(), y: (i % 15).to_u8() }
+        let a: Area = Area { w: [0; 4] }
+        for d in 0..4u8 {
+            let x: Index = p.to_index(d)
+            for j in 0..x.max_j() + 1 {
+                if j <= x.j + 5 && x.j <= j + 5 { a.insert(Index { d, i: x.i, j }.to_point()) }
+            }
+        }
+        out[i] = a
+    }
+    out
+}
+
+@inline
+pub fn around(p: Point) -> Area { AROUND_5[p.code().to_u64()] }

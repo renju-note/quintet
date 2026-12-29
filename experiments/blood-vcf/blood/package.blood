@@ -1,0 +1,6 @@
+Package {
+    name: "vcf"
+    version: "0.1.0"
+    entry: "vcf.main"
+    ffi: Ffi { symbols: ["vcf_run"] }
+}

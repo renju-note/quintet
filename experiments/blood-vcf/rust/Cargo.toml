@@ -1,0 +1,21 @@
+[package]
+name = "vcf-bench-rust"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "vcf_wasm"
+crate-type = ["cdylib"]
+
+[dependencies]
+quintet = { path = "../../.." }
+
+[workspace]
+
+# The strongest settings, against Blood's whole-program build.
+[profile.lto]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+panic = "abort"

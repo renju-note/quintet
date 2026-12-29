@@ -1,0 +1,46 @@
+/// The Blood side of the comparison: `vcf positions.txt RUNS`, with the
+/// output of `../rust`.
+namespace vcf
+
+struct Position { name: str, attacker: u8, board: Board }
+
+fn point_name(p: Point) -> str {
+    let letters: str = "ABCDEFGHIJKLMNO"
+    let i: u64 = p.x.to_u64()
+    "${letters[i..i + 1]}${p.y + 1}"
+}
+
+pub fn main() fails { std.sys.IoError, std.Malformed, std.Overflow } {
+    provide { std.sys.Host } {
+        let args: Vec<str> = std.os.args()
+        let text: str = std.sys.Fs.read_text(args[0])?
+        let runs: u64 = std.num.parse_u64(args[1])?
+        let positions: Vec<Position> = []
+        for line in text.lines() {
+            let f: Vec<str> = line.split(" ")
+            let attacker: u8 = if f[1] == "o" { BLACK } else { WHITE }
+            positions.push(Position { name: f[0].clone(), attacker, board: Board.parse(f[2]) })
+        }
+        let times: Vec<u64> = []
+        for run in 0..runs {
+            let nodes: u64 = 0
+            let out: str = ""
+            let start: u64 = std.perf.now_ns()
+            for i in 0..positions.len() {
+                let a: Answer = solve(positions[i].board, positions[i].attacker, 255)
+                nodes += a.nodes
+                if run == 0 {
+                    let names: Vec<str> = []
+                    for p in a.path { names.push(point_name(p)) }
+                    let path: str = if names.len() == 0 { "-" } else { std.text.join(names, ",") }
+                    let r: str = if positions[i].attacker == BLACK { "o" } else { "x" }
+                    out.push("${positions[i].name} $r ${a.nodes} ${a.memo_len} $path\n")
+                }
+            }
+            times.push((std.perf.now_ns() - start) / 1000)
+            if run == 0 { std.sys.Stdio.write_out("${out}total $nodes\n")? }
+        }
+        times.sort()
+        std.sys.Stdio.eprintln("best_us ${times[0]} median_us ${times[runs / 2]}")
+    }
+}

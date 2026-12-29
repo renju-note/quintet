@@ -1,0 +1,26 @@
+/// The WebAssembly entry: solves every position of `positions.txt` `iters`
+/// times and folds nodes, memo sizes and paths into a checksum.
+namespace vcf
+
+@export("vcf_run")
+@overflow(wrap)
+pub fn vcf_run(text: [u8], iters: u32) -> u64 {
+    let boards: Vec<Board> = []
+    let attackers: Vec<u8> = []
+    let at: u64 = 0
+    while at < text.len() {
+        while text[at] != ' ' { at += 1 }
+        attackers.push(if text[at + 1] == 'o' { BLACK } else { WHITE })
+        boards.push(Board.parse(text[at + 3..at + 228]))
+        at += 229
+    }
+    let h: u64 = 0
+    for _ in 0..iters {
+        for i in 0..boards.len() {
+            let a: Answer = solve(boards[i], attackers[i], 255)
+            h = (h * 31 + a.nodes) * 31 + a.memo_len
+            for p in a.path { h = h * 31 + p.code().to_u64() }
+        }
+    }
+    h
+}

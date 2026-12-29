@@ -1,0 +1,446 @@
+/// `src/feature/sword.rs` and `src/mate/vcf/`: the sword map, the search
+/// state and the depth-first VCF search.
+namespace vcf
+
+/// A set of line keys: Rust's `u128`, which Blood does not have.
+@derive(Copy)
+pub struct Keys { pub lo: u64, pub hi: u64 }
+
+@inline
+@overflow(wrap)
+pub fn Keys.set(mut s: Keys, k: u8) {
+    let one: u64 = 1
+    if k < 64 { s.lo |= one << k } else { s.hi |= one << (k - 64) }
+}
+
+@inline
+@overflow(wrap)
+pub fn Keys.unset(mut s: Keys, k: u8) {
+    let one: u64 = 1
+    if k < 64 { s.lo &= ~(one << k) } else { s.hi &= ~(one << (k - 64)) }
+}
+
+@inline
+pub fn Keys.is_empty(s: Keys) -> bool { s.lo | s.hi == 0 }
+
+/// Takes the lowest key out; the set must not be empty.
+@inline
+@overflow(wrap)
+pub fn Keys.pop(mut s: Keys) -> u8 {
+    if s.lo != 0 {
+        let k: u8 = s.lo.trailing_zeros().to_u8()
+        s.lo &= s.lo - 1
+        k
+    } else {
+        let k: u8 = s.hi.trailing_zeros().to_u8() + 64
+        s.hi &= s.hi - 1
+        k
+    }
+}
+
+@derive(Copy)
+pub struct Swords { pub starts: [u16; 72], pub lines: Keys }
+
+pub struct SwordMap { pub players: [Swords; 2], pub stale: Keys }
+
+pub fn SwordMap.new() -> SwordMap {
+    let empty: Swords = Swords { starts: [0; 72], lines: Keys { lo: 0, hi: 0 } }
+    SwordMap { players: [empty; 2], stale: Keys { lo: std.u64.MAX, hi: 255 } }
+}
+
+@inline
+pub fn SwordMap.mark_stale(mut m: SwordMap, p: Point) {
+    for d in 0..4u8 {
+        let k: u64 = line_key(d, p.to_index(d).i)
+        if k != NO_LINE { m.stale.set(k.to_u8()) }
+    }
+}
+
+pub fn SwordMap.sync(mut m: SwordMap, g: Grid) {
+    while !m.stale.is_empty() {
+        let k: u8 = m.stale.pop()
+        let l: Line = g.lines[k.to_u64()]
+        for r in 0..2u8 {
+            let s: u16 = l.row_starts(r, .Sword)
+            m.players[r.to_u64()].starts[k.to_u64()] = s
+            if s != 0 { m.players[r.to_u64()].lines.set(k) } else { m.players[r.to_u64()].lines.unset(k) }
+        }
+    }
+}
+
+@derive(Copy)
+pub struct Pair { pub attack: Point, pub defence: Point }
+
+/// The two eyes of the sword of line `x` starting at cell `j`.
+@inline
+@overflow(wrap)
+priv fn sword_eyes(l: Line, r: u8, x: Index, j: u8) -> Pair {
+    let eyes: u16 = ~l.stone_bits(r, j) & 31
+    let e1: u8 = low_u16(eyes)
+    let e2: u8 = low_u16(drop_u16(eyes))
+    Pair {
+        attack: Index { d: x.d, i: x.i, j: j + e1 }.to_point(),
+        defence: Index { d: x.d, i: x.i, j: j + e2 }.to_point(),
+    }
+}
+
+@inline
+priv fn push_pairs(mut out: Vec<Pair>, l: Line, r: u8, x: Index, s: u16) {
+    let starts: u16 = s
+    while starts != 0 {
+        let e: Pair = sword_eyes(l, r, x, low_u16(starts))
+        starts = drop_u16(starts)
+        out.push(e)
+        out.push(Pair { attack: e.defence, defence: e.attack })
+    }
+}
+
+/// `SwordMap::swords_on` for direction `d`: the starts of windows with `x`.
+@inline
+@overflow(wrap)
+priv fn starts_on(m: SwordMap, r: u8, k: u64, j: u8) -> u16 {
+    let lo: u8 = if j > 4 { j - 4 } else { 0 }
+    m.players[r.to_u64()].starts[k] & starts_between(lo, j)
+}
+
+// The search state: `Game` and `VCFState` in one.
+
+pub struct State {
+    pub board: Board
+    pub moves: Vec<Point>
+    pub turn: u8
+    pub attacker: u8
+    pub limit: u8
+    pub swords: SwordMap
+}
+
+pub fn State.new(board: Board, attacker: u8, limit: u8) -> State {
+    let swords: SwordMap = SwordMap.new()
+    swords.sync(board.grid)
+    State { board, moves: [], turn: attacker, attacker, limit, swords: move swords }
+}
+
+@overflow(wrap)
+pub fn State.play(mut s: State, p: Point) {
+    s.board.put(s.turn, p)
+    s.moves.push(p)
+    s.turn = 1 - s.turn
+    if s.turn == s.attacker { s.limit -= 1 }
+    s.swords.mark_stale(p)
+}
+
+@overflow(wrap)
+pub fn State.undo(mut s: State) {
+    let n: u64 = s.moves.len() - 1
+    let p: Point = s.moves[n]
+    if s.turn == s.attacker { s.limit += 1 }
+    s.turn = 1 - s.turn
+    s.moves.truncate(n)
+    s.board.remove(p)
+    s.swords.mark_stale(p)
+}
+
+@inline
+pub fn State.key(s: State) -> u64 {
+    s.board.hash ^ TURN_TABLE[s.turn.to_u64()] ^ ATTACKER_TABLE[s.attacker.to_u64()]
+}
+
+@derive(Copy)
+pub enum Event {
+    None
+    Forced(Point)
+    Fours(Point, Point)
+    Forbidden(Point)
+}
+
+@overflow(wrap)
+pub fn State.check_event(s: State) -> Event {
+    let op: u8 = 1 - s.turn
+    let first: Option<Point> = .None
+    let n: u64 = s.moves.len()
+    if n > 0 {
+        let p: Point = s.moves[n - 1]
+        for d in 0..4u8 {
+            let x: Index = p.to_index(d)
+            let k: u64 = line_key(d, x.i)
+            if k != NO_LINE {
+                let l: Line = s.board.grid.lines[k]
+                if l.may_have(op, 4) {
+                    let eyes: u16 = l.eyes_of(l.row_starts_on(x.j, op, .Four))
+                    while eyes != 0 {
+                        let e: Point = Index { d, i: x.i, j: low_u16(eyes) }.to_point()
+                        eyes = drop_u16(eyes)
+                        if first is .Some(f) {
+                            if f != e { return .Fours(f, e) }
+                        } else {
+                            first = .Some(e)
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        for k in 0..72u8 {
+            let l: Line = s.board.grid.lines[k.to_u64()]
+            let x: Index = line_from_key(k)
+            let starts: u16 = l.row_starts(op, .Four)
+            while starts != 0 {
+                let j: u8 = low_u16(starts)
+                starts = drop_u16(starts)
+                let eye: u8 = low_u16(~l.stone_bits(op, j) & 31)
+                let e: Point = Index { d: x.d, i: x.i, j: j + eye }.to_point()
+                if first is .Some(f) {
+                    if f != e { return .Fours(f, e) }
+                } else {
+                    first = .Some(e)
+                }
+            }
+        }
+    }
+    if first is .Some(f) {
+        if s.turn == BLACK && forbidden(s.board.grid, f) { .Forbidden(f) } else { .Forced(f) }
+    } else {
+        .None
+    }
+}
+
+pub fn State.forced_move_pair(mut s: State, p: Point) -> Option<Pair> {
+    s.swords.sync(s.board.grid)
+    let r: u8 = s.turn
+    for d in 0..4u8 {
+        let x: Index = p.to_index(d)
+        let k: u64 = line_key(d, x.i)
+        if k != NO_LINE {
+            let starts: u16 = starts_on(s.swords, r, k, x.j)
+            while starts != 0 {
+                let e: Pair = sword_eyes(s.board.grid.lines[k], r, x, low_u16(starts))
+                starts = drop_u16(starts)
+                if e.attack == p { return .Some(e) }
+                if e.defence == p { return .Some(Pair { attack: e.defence, defence: e.attack }) }
+            }
+        }
+    }
+    .None
+}
+
+@overflow(wrap)
+pub fn State.neighbor_move_pairs(mut s: State) -> Vec<Pair> {
+    let out: Vec<Pair> = []
+    let n: u64 = s.moves.len()
+    if n >= 2 {
+        let p: Point = s.moves[n - 2]
+        s.swords.sync(s.board.grid)
+        for d in 0..4u8 {
+            let x: Index = p.to_index(d)
+            let k: u64 = line_key(d, x.i)
+            if k != NO_LINE {
+                push_pairs(mut out, s.board.grid.lines[k], s.turn, x, starts_on(s.swords, s.turn, k, x.j))
+            }
+        }
+    }
+    move out
+}
+
+pub fn State.move_pairs(mut s: State) -> Vec<Pair> {
+    let out: Vec<Pair> = Vec.with_capacity<Pair>(16)
+    s.swords.sync(s.board.grid)
+    let r: u64 = s.turn.to_u64()
+    let keys: Keys = s.swords.players[r].lines
+    while !keys.is_empty() {
+        let k: u8 = keys.pop()
+        push_pairs(
+            mut out, s.board.grid.lines[k.to_u64()], s.turn, line_from_key(k), s.swords.players[r].starts[k.to_u64()],
+        )
+    }
+    move out
+}
+
+// The search (`DFSSolver`).
+
+@derive(Copy)
+pub struct DeadEnd { pub limit: u8, pub zone: Area, pub generation: u32 }
+
+pub struct Solver {
+    pub dead_ends: Map<u64, DeadEnd>
+    pub generation: u32
+    pub nodes: u64
+    pub max_nodes: u64
+    pub exhausted: bool
+}
+
+pub fn Solver.new() -> Solver {
+    Solver { dead_ends: Map.new(), generation: 1, nodes: 0, max_nodes: std.u64.MAX, exhausted: false }
+}
+
+@inline
+@overflow(wrap)
+priv fn consume(mut v: Solver) -> bool {
+    if v.exhausted { return false }
+    v.nodes += 1
+    if v.nodes > v.max_nodes {
+        v.exhausted = true
+        return false
+    }
+    true
+}
+
+/// The winning line, last move first (Rust prepends; this pushes).
+pub fn search_zone(mut v: Solver, mut s: State, mut zone: Area) -> Option<Vec<Point>> {
+    if s.limit == 0 { return .None }
+    if !consume(mut v) { return .None }
+    let key: u64 = s.key()
+    let limit: u8 = s.limit
+    if v.dead_ends.get_view(key) is .Some(e) {
+        if limit <= e.limit {
+            zone.add(e.zone)
+            return .None
+        }
+    }
+    let own: Area = Area.new()
+    let result: Option<Vec<Point>> = search_move_pairs(mut v, mut s, mut own)
+    zone.add(own)
+    if result.is_none() && !v.exhausted {
+        v.dead_ends.insert(key, DeadEnd { limit, zone: own, generation: v.generation })
+    }
+    move result
+}
+
+fn search_move_pairs(mut v: Solver, mut s: State, mut zone: Area) -> Option<Vec<Point>> {
+    match s.check_event() {
+        .Fours(e1, e2) => {
+            zone.insert(e1)
+            zone.insert(e2)
+            return .None
+        }
+        .Forbidden(e) => {
+            zone.add(around(e))
+            return .None
+        }
+        .Forced(p) => {
+            zone.insert(p)
+            if s.forced_move_pair(p) is .Some(e) {
+                return search_attack(mut v, mut s, e, mut zone)
+            }
+            return .None
+        }
+        .None => {}
+    }
+    let neighbors: Vec<Pair> = s.neighbor_move_pairs()
+    for i in 0..neighbors.len() {
+        let e: Pair = neighbors[i]
+        let result: Option<Vec<Point>> = search_attack(mut v, mut s, e, mut zone)
+        if result.is_some() { return move result }
+        if v.exhausted { return .None }
+    }
+    let pairs: Vec<Pair> = s.move_pairs()
+    for i in 0..pairs.len() {
+        let e: Pair = pairs[i]
+        if !has_attack(neighbors, e.attack) {
+            let result: Option<Vec<Point>> = search_attack(mut v, mut s, e, mut zone)
+            if result.is_some() { return move result }
+            if v.exhausted { return .None }
+        }
+    }
+    .None
+}
+
+@inline
+priv fn has_attack(pairs: Vec<Pair>, a: Point) -> bool {
+    for i in 0..pairs.len() {
+        if pairs[i].attack == a { return true }
+    }
+    false
+}
+
+fn search_attack(mut v: Solver, mut s: State, e: Pair, mut zone: Area) -> Option<Vec<Point>> {
+    add_attack_zone(mut zone, s.board.grid, e.attack, s.attacker)
+    s.play(e.attack)
+    let result: Option<Vec<Point>> = search_defence(mut v, mut s, e.defence, mut zone)
+    s.undo()
+    if result.is_some() {
+        if s.turn == BLACK && forbidden(s.board.grid, e.attack) {
+            zone.add(around(e.attack))
+            return .None
+        }
+        let .Some(path) = move result else { return .None }
+        path.push(e.attack)
+        return .Some(move path)
+    }
+    .None
+}
+
+fn search_defence(mut v: Solver, mut s: State, defence: Point, mut zone: Area) -> Option<Vec<Point>> {
+    match s.check_event() {
+        .Fours(_, _) | .Forbidden(_) => return .Some([])
+        _ => {}
+    }
+    if s.turn == BLACK { zone.add(around(defence)) }
+    s.play(defence)
+    let result: Option<Vec<Point>> = search_zone(mut v, mut s, mut zone)
+    s.undo()
+    if result.is_some() {
+        let .Some(path) = move result else { return .None }
+        path.push(defence)
+        return .Some(move path)
+    }
+    .None
+}
+
+@overflow(wrap)
+priv fn add_attack_zone(mut zone: Area, g: Grid, attack: Point, attacker: u8) {
+    let one: u32 = 1
+    let five: u32 = 31
+    let area: Area = Area.new()
+    for d in 0..4u8 {
+        let x: Index = attack.to_index(d)
+        let k: u64 = line_key(d, x.i)
+        if k != NO_LINE {
+            let l: Line = g.lines[k]
+            let cells: u32 = (one << (x.max_j() + 1)) - 1
+            let mine: u32 = l.mine(attacker).to_u32()
+            let theirs: u32 = l.theirs(attacker).to_u32()
+            let f: u32 = ~theirs & cells
+            let free: u32 = f & f >> 1 & f >> 2 & f >> 3 & f >> 4
+            let held: u32 = mine | mine >> 1 | mine >> 2 | mine >> 3 | mine >> 4
+            let through: u32 = five << x.j >> 4
+            let st: u32 = free & held & through
+            let found: u32 = st | st << 1 | st << 2 | st << 3 | st << 4
+            found &= cells & ~(mine | theirs | one << x.j)
+            while found != 0 {
+                area.insert(Index { d, i: x.i, j: found.trailing_zeros().to_u8() }.to_point())
+                found &= found - 1
+            }
+        }
+    }
+    zone.add(area)
+}
+
+pub struct Answer { pub nodes: u64, pub memo_len: u64, pub path: Vec<Point> }
+
+/// `solve_with_stats(VCFDFS, ..)`: `trivial_result`, then the search. The
+/// path is empty if there is no mate, and first move first.
+@overflow(wrap)
+pub fn solve(board: Board, attacker: u8, limit: u8) -> Answer {
+    for k in 0..72u64 {
+        let l: Line = board.grid.lines[k]
+        let five: u16 = l.row_starts(BLACK, .Five) | l.row_starts(WHITE, .Five) | l.row_starts(BLACK, .Overlined)
+        if five != 0 { return Answer { nodes: 0, memo_len: 0, path: [] } }
+    }
+    for k in 0..72u8 {
+        let l: Line = board.grid.lines[k.to_u64()]
+        let starts: u16 = l.row_starts(attacker, .Four)
+        if starts != 0 {
+            let x: Index = line_from_key(k)
+            let j: u8 = low_u16(starts)
+            let eye: u8 = low_u16(~l.stone_bits(attacker, j) & 31)
+            return Answer { nodes: 0, memo_len: 0, path: [Index { d: x.d, i: x.i, j: j + eye }.to_point()] }
+        }
+    }
+    let v: Solver = Solver.new()
+    let s: State = State.new(board, attacker, limit)
+    let zone: Area = Area.new()
+    let found: Option<Vec<Point>> = search_zone(mut v, mut s, mut zone)
+    let path: Vec<Point> = found ?? []
+    path.reverse()
+    Answer { nodes: v.nodes, memo_len: v.dead_ends.len(), path: move path }
+}
